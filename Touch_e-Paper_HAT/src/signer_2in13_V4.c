@@ -33,7 +33,7 @@ void *pthread_irq_2in13_V4(void *arg) {
 }
 
 // Entry point
-int TestCode_2in13_V4(void) {
+int Signer_2in13_V4(void) {
   IIC_Address = 0x14;
 
   signal(SIGINT, Handler_2in13_V4);

@@ -7,6 +7,6 @@
 #include <signal.h>  //signal()
 #include <stdlib.h>  //exit()
 
-int TestCode_2in13_V4(void);
+int Signer_2in13_V4(void);
 
 #endif

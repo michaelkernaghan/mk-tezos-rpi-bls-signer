@@ -1,0 +1,4 @@
+## To be added at the end of the /boot/firmware/config.txt file, below the [all] tag
+
+[all]
+dtoverlay=dwc2,dr_mode=peripheral

@@ -1,0 +1,4 @@
+## Add it, on a single line, into the /boot/firmware/cmdline.txt file
+
+modules-load=dwc2,g_ether g_ether.dev_addr=12:22:33:44:55:66
+g_ether.host_addr=16:22:33:44:55:66

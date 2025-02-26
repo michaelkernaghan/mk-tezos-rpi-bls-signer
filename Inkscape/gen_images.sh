@@ -6,7 +6,7 @@ echo "--------------------------------------"
 
 for i in $(ls *.svg); do
   echo " Converting $i"
-  inkscape $i -o "${i%.*}.png"
+  inkscape --export-png-color-mode=Gray_1 $i -o "${i%.*}.png"
   convert "${i%.*}.png" "${i%.*}.bmp"
 done
 

@@ -52,49 +52,20 @@ try:
     t.daemon = True
     t.start()
 
-    # Drawing on the image
     font15 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 15)
-    font24 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 24)
 
+    # Load main menu layout
     image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
     epd.displayPartBaseImage(epd.getbuffer(image))
 
-    # epd.displayPartBaseImage(epd.getbuffer(image))
-
-    # # Define text properties
-    # text = "Hello"
-
-    # # Create a separate image for the text
-    # text_image = Image.new("1", (200, 50), 255)  # White background
-    # text_draw = ImageDraw.Draw(text_image)
-    # text_draw.text((10, 10), text, font=font15, fill=0)  # Black text
-
-    # # Rotate the text image by 90° (or adjust as needed)
-    # rotated_text = text_image.rotate(90, expand=True)  # Change to 90, 270, etc.
-
-    # # Paste the rotated text onto the main image
-    # image.paste(rotated_text, (10, 10))  # Adjust position accordingly
-
-    # epd.displayPartial(epd.getbuffer(image))
-
-
-    # full_image = Image.new("1", (200, 50), 255)
-    # full_draw = ImageDraw.Draw(full_image)
-    # full_draw.text((10, 10), "Full Update", font=font15, fill=0)
-    # rotated = full_image.rotate(90, expand=True)
-    # image.paste(rotated, (10, 10))
-    # print("Full Update...")
-    # epd.display(epd.getbuffer(image))
-    # time.sleep(2)
-
+    # Create layout to display the password
     part_image = Image.new("1", (150, 50), 255)
     part_draw = ImageDraw.Draw(part_image)
     part_draw.text((10, 10), "Password: ********", font=font15, fill=0)
     rotated = part_image.rotate(90, expand=True)
     image.paste(rotated, (10, 100))
 
-    # Try Partial Update
-    print("Attempting Partial Update...")
+    # Partial screen update
     epd.displayPartial(epd.getbuffer(image))
     time.sleep(1)
 
@@ -102,6 +73,7 @@ try:
 
     epd.init(epd.PART_UPDATE)
 
+    # Pages are: menu, unencrypted
     Page = "menu"
     ReFlag = 0
 
@@ -147,6 +119,7 @@ try:
                     unencrypted.paste(opened_lock,(5,64))
                     epd.displayPartBaseImage(epd.getbuffer(unencrypted))
 
+            # Unencrypted menu
             if(Page == "unencrypted"):
                 ReFlag = 1
                 print("DEVICE IS UNENCRYPTED\r\n")

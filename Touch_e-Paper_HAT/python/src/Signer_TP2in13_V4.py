@@ -4,7 +4,7 @@ import sys
 import os
 
 from numpy import full
-picdir = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'pic/2in13')
+picdir = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), '../pic/')
 fontdir = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'pic')
 libdir = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'lib')
 if os.path.exists(libdir):
@@ -56,7 +56,7 @@ try:
     font15 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 15)
     font24 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 24)
 
-    image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
+    image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
     epd.displayPartBaseImage(epd.getbuffer(image))
 
     # epd.displayPartBaseImage(epd.getbuffer(image))
@@ -78,31 +78,39 @@ try:
     # epd.displayPartial(epd.getbuffer(image))
 
 
-    full_image = Image.new("1", (200, 50), 255)
-    full_draw = ImageDraw.Draw(full_image)
-    full_draw.text((10, 10), "Full Update", font=font15, fill=0)
-    rotated = full_image.rotate(90, expand=True)
-    image.paste(rotated, (10, 10))
-    print("Full Update...")
-    epd.display(epd.getbuffer(image))
-    time.sleep(2)
+    # full_image = Image.new("1", (200, 50), 255)
+    # full_draw = ImageDraw.Draw(full_image)
+    # full_draw.text((10, 10), "Full Update", font=font15, fill=0)
+    # rotated = full_image.rotate(90, expand=True)
+    # image.paste(rotated, (10, 10))
+    # print("Full Update...")
+    # epd.display(epd.getbuffer(image))
+    # time.sleep(2)
 
-    part_image = Image.new("1", (200, 50), 255)
-    part_draw = ImageDraw.Draw(image)
-    part_draw.rectangle((10, 10, 120, 30), outline=0, fill=255)
-    part_draw.text((15, 10), "Partial update!", font=font15, fill=0)
-    #rotated = part_image.rotate(90, expand=True)
-    #image.paste(rotated, (10, 10))
+    part_image = Image.new("1", (150, 50), 255)
+    part_draw = ImageDraw.Draw(part_image)
+    part_draw.text((10, 10), "Password: ********", font=font15, fill=0)
+    rotated = part_image.rotate(90, expand=True)
+    image.paste(rotated, (10, 100))
 
     # Try Partial Update
     print("Attempting Partial Update...")
     epd.displayPartial(epd.getbuffer(image))
-    time.sleep(2)
+    time.sleep(1)
+
+    print("DEVICE IS READY")
 
     epd.init(epd.PART_UPDATE)
 
+    Page = "menu"
+    ReFlag = 0
+
     while(1):
         time.sleep(0.5)
+
+        if(ReFlag == 1):
+            ReFlag = 0
+
         # Read the touch input
         gt.GT_Scan(GT_Dev, GT_Old)
         if(GT_Old.X[0] == GT_Dev.X[0] and GT_Old.Y[0] == GT_Dev.Y[0] and GT_Old.S[0] == GT_Dev.S[0]):
@@ -111,17 +119,22 @@ try:
         if(GT_Dev.TouchpointFlag):
             GT_Dev.TouchpointFlag = 0
 
-            #main menu
-            if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
-                print("OK button\r\n")
-            elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 58 and GT_Dev.Y[0] < 96):
-                print("PLUS button\r\n")
-            elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 106 and GT_Dev.Y[0] < 144):
-                print("DIGIT button\r\n")
-            elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 154 and GT_Dev.Y[0] < 192):
-                print("MINUS button\r\n")
-            elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 202 and GT_Dev.Y[0] < 240):
-                print("ERASE button\r\n")
+            if(Page == "menu"):
+                #main menu
+                if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
+                    print("VALIDATE button\r\n")
+                    ReFlag = 1
+                elif (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 58 and GT_Dev.Y[0] < 96):
+                    print("PLUS button\r\n")
+                    ReFlag = 1
+                elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 106 and GT_Dev.Y[0] < 144):
+                    print("DIGIT button\r\n")
+                    ReFlag = 1
+                elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 154 and GT_Dev.Y[0] < 192):
+                    print("MINUS button\r\n")
+                    ReFlag = 1
+                elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 202 and GT_Dev.Y[0] < 240):
+                    print("ERASE button\r\n")
 
 
 except IOError as e:

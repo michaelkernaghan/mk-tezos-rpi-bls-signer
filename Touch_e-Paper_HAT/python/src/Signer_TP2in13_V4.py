@@ -147,10 +147,12 @@ try:
 
                     # Run octez-signer trough script
                     print("Running octez-signer")
-                    try:
-                        subprocess.run(["/home/pi/launch_signer.sh"],shell=True, check=True)
-                    except subprocess.CalledProcessError as e:
-                        print(f"Error: {e}")
+                    process = subprocess.Popen(
+                        ["/home/pi/launch_signer.sh"],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        preexec_fn=os.setsid
+                    )
 
                     ReFlag = 1
                     Page = "unencrypted"

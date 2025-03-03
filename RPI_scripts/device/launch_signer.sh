@@ -1,8 +1,9 @@
 #!/bin/bash
 
-SIGNER_BIN="arm64-octez-signer"
+SIGNER_BIN_BASENAME="arm64-octez-signer"
+SIGNER_BIN="/home/pi/$SIGNER_BIN_BASENAME"
 
-SIGNER_ID="$(/bin/pidof $SIGNER_BIN)"
+SIGNER_ID="$(/bin/pidof $SIGNER_BIN_BASENAME)"
 
 SIGNER_LOG_FILE="octez-signer.log"
 
@@ -13,7 +14,7 @@ if [ ! -z "$SIGNER_ID" ]; then
 fi
 
 echo -n "Launching signer ... "
-./"$SIGNER_BIN" -d .tezos-signer-encrypted launch socket signer -a 10.0.0.1 >> $SIGNER_LOG_FILE 2>&1 &
+"$SIGNER_BIN" -d /home/pi/.tezos-signer-encrypted launch socket signer -a 10.0.0.1 >> $SIGNER_LOG_FILE 2>&1 &
 echo "Done"
 
 echo "$(head -n 1 $SIGNER_LOG_FILE)"

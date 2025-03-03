@@ -130,6 +130,11 @@ except IOError as e:
 
 except KeyboardInterrupt:
     logging.info("ctrl + c:")
+    lockscreen = Image.new("1", (122,250), 1)
+    xtz = Image.open(os.path.join(picdir, 'tezos-xtz-logo.bmp'))
+    xtz = xtz.rotate(90, expand=True)
+    lockscreen.paste(xtz,(0,80))
+    epd.displayPartBaseImage(epd.getbuffer(lockscreen))
     flag_t = 0
     epd.sleep()
     time.sleep(2)

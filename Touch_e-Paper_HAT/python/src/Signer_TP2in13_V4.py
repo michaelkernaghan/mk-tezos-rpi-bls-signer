@@ -135,6 +135,7 @@ try:
                     show = Image.open(os.path.join(picdir, 'show_addr.bmp'))
                     addr_image = Image.new("1", (250,20), 1)
                     addr_draw = ImageDraw.Draw(addr_image)
+                    # tz4 addr is hardcoded for the PoC
                     addr_draw.text((0,0), "tz4GGZ1E2i4UFchCTMB3VgdDYT9CcxQpAWWd", font=font12, fill=0)
                     addr_rotated = addr_image.rotate(90, expand=True)
                     show.paste(addr_rotated,(30,0))
@@ -143,6 +144,14 @@ try:
             if(Page == "show_key"):
                 if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 110):
                     print("VALIDATE button\r\n")
+
+                    # Run octez-signer trough script
+                    print("Running octez-signer")
+                    try:
+                        subprocess.run(["/home/pi/launch_signer.sh"],shell=True, check=True)
+                    except subprocess.CalledProcessError as e:
+                        print(f"Error: {e}")
+
                     ReFlag = 1
                     Page = "unencrypted"
                     lockscreen = Image.new("1", (122,250), 1)

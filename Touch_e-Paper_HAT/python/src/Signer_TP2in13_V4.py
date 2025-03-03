@@ -4,6 +4,7 @@ import sys
 import os
 
 from numpy import full
+from numpy.__config__ import show
 picdir = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), '../pic/')
 fontdir = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'pic')
 libdir = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'lib')
@@ -17,6 +18,7 @@ import logging
 from PIL import Image,ImageDraw,ImageFont
 import traceback
 import threading
+import subprocess
 
 logging.basicConfig(level=logging.DEBUG)
 flag_t = 1
@@ -114,6 +116,22 @@ try:
                     ReFlag = 1
                     Page="show_key"
                     print("Mounting ecryptfs partition…")
+                    # try to umount by default
+                    try:
+                        subprocess.run(["sudo umount /home/pi/.tezos-signer-encrypted"], shell=True, check=True)
+                    except subprocess.CalledProcessError:
+                        print("failed to umount dir, but that's fine")
+
+                    # mount
+                    # Uses a plain text password for the PoC
+                    mount_command = ["sudo mount -t ecryptfs -o \"rw,key=passphrase:passphrase_passwd=\"blsigner\",ecryptfs_cipher=aes,ecryptfs_key_bytes=16,ecryptfs_passthrough=n,ecryptfs_enable_filename_crypto=n,verbose=0,no_sig_cache\" /home/pi/.tezos-signer-encrypted/ /home/pi/.tezos-signer-encrypted/"]
+
+                    try:
+                        subprocess.run(mount_command, shell=True, check=True)
+                        print("Mounted successfully!")
+                    except subprocess.CalledProcessError as e:
+                        print(f"Error: {e}")
+
                     show = Image.open(os.path.join(picdir, 'show_addr.bmp'))
                     addr_image = Image.new("1", (250,20), 1)
                     addr_draw = ImageDraw.Draw(addr_image)

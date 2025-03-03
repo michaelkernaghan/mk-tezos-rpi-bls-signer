@@ -53,6 +53,7 @@ try:
     t.start()
 
     font15 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 15)
+    font12 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 12)
 
     # Load main menu layout
     image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
@@ -131,9 +132,18 @@ except IOError as e:
 except KeyboardInterrupt:
     logging.info("ctrl + c:")
     lockscreen = Image.new("1", (122,250), 1)
+    lockscreen_draw = ImageDraw.Draw(lockscreen)
+    lockscreen_draw.text((0,(122-15)/2), "BLSigner Unikey v.0", font=font12, fill=0)
+    rotated = lockscreen.rotate(90, expand=True)
+    lockscreen.paste(rotated, (0,10))
+
     xtz = Image.open(os.path.join(picdir, 'tezos-xtz-logo.bmp'))
+    width, height = xtz.size
+    new_height = round(height//1.3)
+    xtz = xtz.resize((round(width//1.3), new_height))
     xtz = xtz.rotate(90, expand=True)
-    lockscreen.paste(xtz,(0,80))
+    lockscreen.paste(xtz,((122-new_height)//2,160))
+
     epd.displayPartBaseImage(epd.getbuffer(lockscreen))
     flag_t = 0
     epd.sleep()

@@ -74,7 +74,7 @@ try:
 
     epd.init(epd.PART_UPDATE)
 
-    # Pages are: menu, unencrypted
+    # Pages are: menu, unencrypted, show_key
     Page = "menu"
     ReFlag = 0
 
@@ -112,13 +112,35 @@ try:
                 elif(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     print("DECRYT button\r\n")
                     ReFlag = 1
-                    Page="unencrypted"
+                    Page="show_key"
                     print("Mounting ecryptfs partition…")
-                    unencrypted = Image.new("1", (122,250), 1)
-                    opened_lock = Image.open(os.path.join(picdir, 'opened_lock.bmp'))
-                    opened_lock = opened_lock.rotate(90, expand=True)
-                    unencrypted.paste(opened_lock,(5,64))
-                    epd.displayPartBaseImage(epd.getbuffer(unencrypted))
+                    show = Image.open(os.path.join(picdir, 'show_addr.bmp'))
+                    addr_image = Image.new("1", (250,20), 1)
+                    addr_draw = ImageDraw.Draw(addr_image)
+                    addr_draw.text((0,0), "tz4GGZ1E2i4UFchCTMB3VgdDYT9CcxQpAWWd", font=font12, fill=0)
+                    addr_rotated = addr_image.rotate(90, expand=True)
+                    show.paste(addr_rotated,(30,0))
+                    epd.displayPartBaseImage(epd.getbuffer(show))
+
+            if(Page == "show_key"):
+                if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 110):
+                    print("VALIDATE button\r\n")
+                    ReFlag = 1
+                    Page = "unencrypted"
+                    lockscreen = Image.new("1", (122,250), 1)
+                    lockscreen_draw = ImageDraw.Draw(lockscreen)
+                    lockscreen_draw.text((0,(122-15)/2), "BLSigner Unikey v.0", font=font12, fill=0)
+                    rotated = lockscreen.rotate(90, expand=True)
+                    lockscreen.paste(rotated, (0,10))
+
+                    xtz = Image.open(os.path.join(picdir, 'tezos-xtz-logo.bmp'))
+                    width, height = xtz.size
+                    new_height = round(height//1.3)
+                    xtz = xtz.resize((round(width//1.3), new_height))
+                    xtz = xtz.rotate(90, expand=True)
+                    lockscreen.paste(xtz,((122-new_height)//2,160))
+
+                    epd.displayPartBaseImage(epd.getbuffer(lockscreen))
 
             # Unencrypted menu
             if(Page == "unencrypted"):
@@ -131,20 +153,7 @@ except IOError as e:
 
 except KeyboardInterrupt:
     logging.info("ctrl + c:")
-    lockscreen = Image.new("1", (122,250), 1)
-    lockscreen_draw = ImageDraw.Draw(lockscreen)
-    lockscreen_draw.text((0,(122-15)/2), "BLSigner Unikey v.0", font=font12, fill=0)
-    rotated = lockscreen.rotate(90, expand=True)
-    lockscreen.paste(rotated, (0,10))
-
-    xtz = Image.open(os.path.join(picdir, 'tezos-xtz-logo.bmp'))
-    width, height = xtz.size
-    new_height = round(height//1.3)
-    xtz = xtz.resize((round(width//1.3), new_height))
-    xtz = xtz.rotate(90, expand=True)
-    lockscreen.paste(xtz,((122-new_height)//2,160))
-
-    epd.displayPartBaseImage(epd.getbuffer(lockscreen))
+    print("Shutting down BLSigner Unikey")
     flag_t = 0
     epd.sleep()
     time.sleep(2)

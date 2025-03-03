@@ -135,6 +135,21 @@ try:
                     ReFlag = 1
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 202 and GT_Dev.Y[0] < 240):
                     print("ERASE button\r\n")
+                    ReFlag = 1
+                elif(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
+                    print("DECRYT button\r\n")
+                    ReFlag = 1
+                    Page="unencrypted"
+                    print("Mounting ecryptfs partition…")
+                    unencrypted = Image.new("1", (122,250), 1)
+                    opened_lock = Image.open(os.path.join(picdir, 'opened_lock.bmp'))
+                    opened_lock = opened_lock.rotate(90, expand=True)
+                    unencrypted.paste(opened_lock,(5,64))
+                    epd.displayPartBaseImage(epd.getbuffer(unencrypted))
+
+            if(Page == "unencrypted"):
+                ReFlag = 1
+                print("DEVICE IS UNENCRYPTED\r\n")
 
 
 except IOError as e:

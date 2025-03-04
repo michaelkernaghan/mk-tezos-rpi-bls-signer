@@ -32,6 +32,13 @@ def pthread_irq() :
             GT_Dev.Touch = 0
     print("thread:exit")
 
+def draw_pwd_digit(image, value):
+    digit_image = Image.new("1", (24, 24), 1)
+    digit_draw = ImageDraw.Draw(digit_image)
+    digit_draw.text((0, 0), str(digit), font=font24, fill=0)
+    digit_rotated = digit_image.rotate(90, expand=True)
+    image.paste(digit_rotated, (80, (250//2)-(24//2) - 4 ))
+
 def Read_BMP(File, x, y):
     newimage = Image.open(os.path.join(picdir, File))
     image.paste(newimage, (x, y))
@@ -54,6 +61,7 @@ try:
     t.daemon = True
     t.start()
 
+    font24 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 24)
     font15 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 15)
     font12 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 12)
 
@@ -62,11 +70,17 @@ try:
     epd.displayPartBaseImage(epd.getbuffer(image))
 
     # Create layout to display the password
-    part_image = Image.new("1", (150, 50), 255)
-    part_draw = ImageDraw.Draw(part_image)
-    part_draw.text((10, 10), "Password: ********", font=font15, fill=0)
-    rotated = part_image.rotate(90, expand=True)
-    image.paste(rotated, (10, 100))
+    pwd = Image.new("1", (150, 50), 1)
+    pwd_draw = ImageDraw.Draw(pwd)
+    pwd_draw.text((10, 10), "Password: ********", font=font15, fill=0)
+    pwd_rotated = pwd.rotate(90, expand=True)
+    image.paste(pwd_rotated, (10, 100))
+
+    # Default digit for the password input
+    digit = 5
+
+    # Create layout to display the digit to be updated
+    draw_pwd_digit(image, digit)
 
     # Partial screen update
     epd.displayPartial(epd.getbuffer(image))
@@ -102,12 +116,18 @@ try:
                 elif (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 58 and GT_Dev.Y[0] < 96):
                     print("PLUS button\r\n")
                     ReFlag = 1
+                    digit = (digit + 1) % 10
+                    draw_pwd_digit(image, digit)
+                    epd.displayPartial(epd.getbuffer(image))
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 106 and GT_Dev.Y[0] < 144):
                     print("DIGIT button\r\n")
                     ReFlag = 1
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 154 and GT_Dev.Y[0] < 192):
                     print("MINUS button\r\n")
                     ReFlag = 1
+                    digit = (digit - 1) % 10
+                    draw_pwd_digit(image, digit)
+                    epd.displayPartial(epd.getbuffer(image))
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 202 and GT_Dev.Y[0] < 240):
                     print("ERASE button\r\n")
                     ReFlag = 1

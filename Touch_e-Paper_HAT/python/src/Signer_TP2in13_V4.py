@@ -92,13 +92,10 @@ try:
 
     # Pages are: menu, unencrypted, show_key
     Page = "menu"
-    ReFlag = 0
 
     while(1):
-        time.sleep(0.5)
-
-        if(ReFlag == 1):
-            ReFlag = 0
+        # Sleeping seems to be a bad idea for the touch screen input, it seems to double some touches
+        # time.sleep(0.5)
 
         # Read the touch input
         gt.GT_Scan(GT_Dev, GT_Old)
@@ -112,28 +109,22 @@ try:
                 #main menu
                 if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     print("VALIDATE button\r\n")
-                    ReFlag = 1
                 elif (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 58 and GT_Dev.Y[0] < 96):
                     print("PLUS button\r\n")
-                    ReFlag = 1
                     digit = (digit + 1) % 10
                     draw_pwd_digit(image, digit)
                     epd.displayPartial(epd.getbuffer(image))
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 106 and GT_Dev.Y[0] < 144):
                     print("DIGIT button\r\n")
-                    ReFlag = 1
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 154 and GT_Dev.Y[0] < 192):
                     print("MINUS button\r\n")
-                    ReFlag = 1
                     digit = (digit - 1) % 10
                     draw_pwd_digit(image, digit)
                     epd.displayPartial(epd.getbuffer(image))
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 202 and GT_Dev.Y[0] < 240):
                     print("ERASE button\r\n")
-                    ReFlag = 1
                 elif(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     print("DECRYT button\r\n")
-                    ReFlag = 1
                     Page="show_key"
                     print("Mounting ecryptfs partition…")
                     # try to umount by default

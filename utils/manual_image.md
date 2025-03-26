@@ -1,4 +1,6 @@
-This tutorial aims to help creating disk images from an existing Raspbian (or whatever) image.
+This tutorial aims to help creating disk images from an existing Raspbian (or whatever) image and to use it afterward.
+
+# Create a disk image
 
 ## Dump the SD card data
 
@@ -42,3 +44,16 @@ The aim of this section is to remove the empty bytes copied from the raw data ex
 - Update the script rights using `chmod u+x ./pishrink.sh`
 - Run the shrink `sudo ./pishrink.sh myimg.img` -- this will replace the original `.img` file
 - (Optional) Compress the image after shrinking it using `sudo ./pishrink.sh -z myimg.img` -- this will create a compressed copy of the image
+
+# Restore a disk image
+
+## (Optional) Decompress the image
+
+If the downloaded image is compressed, first uncompress it using `gzip -d myimage.img.gz`
+
+## Dump the image to the SD card
+
+- Plug the the SD card to your host
+- Identify the device id of your SD card using `sudo fdisk -l` -- for example `/dev/sda`
+- Dump the data to the SD card using `sudo dd if=/path/to/myimage.img of=/dev/sda `
+- Make sure the data was flushed to the SD card using `sync`

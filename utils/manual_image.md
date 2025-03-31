@@ -55,5 +55,5 @@ If the downloaded image is compressed, first uncompress it using `gzip -d myimag
 
 - Plug the the SD card to your host
 - Identify the device id of your SD card using `sudo fdisk -l` -- for example `/dev/sda`
-- Dump the data to the SD card using `sudo dd if=/path/to/myimage.img of=/dev/sda `
+- Dump the data to the SD card using `sudo dd if=/path/to/myimage.img of=/dev/sda bs=32M status=progress`
 - Make sure the data was flushed to the SD card using `sync`

@@ -5,7 +5,7 @@ SIGNER_BIN="/home/pi/$SIGNER_BIN_BASENAME"
 
 SIGNER_ID="$(/bin/pidof $SIGNER_BIN_BASENAME)"
 
-SIGNER_LOG_FILE="octez-signer.log"
+SIGNER_LOG_FILE="/home/pi/octez-signer.log"
 
 if [ ! -z "$SIGNER_ID" ]; then
   echo -n "Signer already running. Restarting it ... "

@@ -19,9 +19,16 @@ from PIL import Image,ImageDraw,ImageFont
 import traceback
 import threading
 import subprocess
+from pathlib import Path
+import json
 
 logging.basicConfig(level=logging.DEBUG)
 flag_t = 1
+
+init_mode = False
+entered_digits = []
+password_stage = 0
+first_password = []
 
 def pthread_irq() :
     print("pthread running")
@@ -35,13 +42,21 @@ def pthread_irq() :
 def draw_pwd_digit(image, value):
     digit_image = Image.new("1", (24, 24), 1)
     digit_draw = ImageDraw.Draw(digit_image)
-    digit_draw.text((0, 0), str(digit), font=font24, fill=0)
+    digit_draw.text((0, 0), str(value), font=font24, fill=0)  # use 'value' not 'digit'
     digit_rotated = digit_image.rotate(90, expand=True)
     image.paste(digit_rotated, (80, (250//2)-(24//2) - 4 ))
 
 def Read_BMP(File, x, y):
     newimage = Image.open(os.path.join(picdir, File))
     image.paste(newimage, (x, y))
+
+def is_json_file(filepath):
+    try:
+        with open(filepath, 'r') as f:
+            json.load(f)
+        return True
+    except (json.JSONDecodeError, FileNotFoundError):
+        return False
 
 try:
     logging.info("epd2in13_V4 Signer")
@@ -65,16 +80,32 @@ try:
     font15 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 15)
     font12 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 12)
 
-    # Load main menu layout
-    image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+    # Check if encrypted dir exists
+    enc_dir = Path("/home/pi/.tezos-signer-encrypted/")
+    if not enc_dir.exists():
+        print("Encrypted directory not found, switching to INIT mode.")
+        init_mode = True
+        Page = "init"
+    else:
+        Page = "menu"
+
+    if Page == "menu":
+        image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+        # Create layout to display the password
+        pwd = Image.new("1", (150, 50), 1)
+        pwd_draw = ImageDraw.Draw(pwd)
+        pwd_draw.text((10, 10), "Password:", font=font15, fill=0)
+        pwd_rotated = pwd.rotate(90, expand=True)
+        image.paste(pwd_rotated, (10, 100))
+    elif Page == "init":
+        image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+        pwd = Image.new("1", (150, 50), 1)
+        pwd_draw = ImageDraw.Draw(pwd)
+        pwd_draw.text((10, 10), "Create Password", font=font15, fill=0)
+        pwd_rotated = pwd.rotate(90, expand=True)
+        image.paste(pwd_rotated, (10, 100))
     epd.displayPartBaseImage(epd.getbuffer(image))
 
-    # Create layout to display the password
-    pwd = Image.new("1", (150, 50), 1)
-    pwd_draw = ImageDraw.Draw(pwd)
-    pwd_draw.text((10, 10), "Password: ********", font=font15, fill=0)
-    pwd_rotated = pwd.rotate(90, expand=True)
-    image.paste(pwd_rotated, (10, 100))
 
     # Default digit for the password input
     digit = 5
@@ -90,9 +121,6 @@ try:
 
     epd.init(epd.PART_UPDATE)
 
-    # Pages are: menu, unencrypted, show_key
-    Page = "menu"
-
     while(1):
         # Sleeping seems to be a bad idea for the touch screen input, it seems to double some touches
         # time.sleep(0.5)
@@ -105,10 +133,21 @@ try:
         if(GT_Dev.TouchpointFlag):
             GT_Dev.TouchpointFlag = 0
 
-            if(Page == "menu"):
-                #main menu
+            if Page == "init":
+                 #main menu
                 if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     print("VALIDATE button\r\n")
+                    entered_digits.append(digit)
+
+                    # Update password field with new number of "*"
+                    pwd = Image.new("1", (150, 50), 1)
+                    pwd_draw = ImageDraw.Draw(pwd)
+                    masked_pwd = '*' * len(entered_digits)
+                    pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
+                    pwd_rotated = pwd.rotate(90, expand=True)
+                    image.paste(pwd_rotated, (10, 100))  # Same location as original
+
+                    epd.displayPartial(epd.getbuffer(image))
                 elif (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 58 and GT_Dev.Y[0] < 96):
                     print("PLUS button\r\n")
                     digit = (digit + 1) % 10
@@ -123,9 +162,136 @@ try:
                     epd.displayPartial(epd.getbuffer(image))
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 202 and GT_Dev.Y[0] < 240):
                     print("ERASE button\r\n")
+                    entered_digits = []  # ✅ Clear password digits
+
+                    # Reset password field
+                    pwd = Image.new("1", (150, 50), 1)
+                    pwd_draw = ImageDraw.Draw(pwd)
+                    pwd_draw.text((10, 10), "Password: ", font=font15, fill=0)
+                    pwd_rotated = pwd.rotate(90, expand=True)
+                    image.paste(pwd_rotated, (10, 100))
+
+                    epd.displayPartial(epd.getbuffer(image))
+                elif(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
+                    print("CREATE PASSWORD button\r\n")
+
+                    if password_stage == 0:
+                        first_password = list(entered_digits)
+                        entered_digits.clear()
+                        password_stage = 1
+
+                        image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+                        pwd = Image.new("1", (150, 50), 1)
+                        pwd_draw = ImageDraw.Draw(pwd)
+                        pwd_draw.text((10, 10), "Confirm Password", font=font15, fill=0)
+                        pwd_rotated = pwd.rotate(90, expand=True)
+                        image.paste(pwd_rotated, (10, 100))
+                        draw_pwd_digit(image, digit)
+                        epd.displayPartBaseImage(epd.getbuffer(image))
+
+                        entered_digits.clear()
+                        password_stage = 1
+
+                    elif password_stage == 1:
+                        if entered_digits == first_password:
+                            print("Passwords match, encrypting folder...\r\n")
+
+                            os.makedirs("/home/pi/.tezos-signer-encrypted/", exist_ok=True)
+
+                            # Encrypt the dir using the entered password
+                            passphrase = ''.join(str(d) for d in entered_digits)
+                            encrypt_cmd = f"""sudo mount -t ecryptfs -o "rw,key=passphrase:passphrase_passwd={passphrase},ecryptfs_cipher=aes,ecryptfs_key_bytes=16,ecryptfs_passthrough=n,ecryptfs_enable_filename_crypto=n,verbose=0,no_sig_cache" /home/pi/.tezos-signer-encrypted/ /home/pi/.tezos-signer-encrypted/"""
+                            try:
+                                subprocess.run(encrypt_cmd, shell=True, check=True)
+                                print("Encryption successful.\r\n")
+                                gen_key1_cmd = f"""/home/pi/arm64-octez-signer -d /home/pi/.tezos-signer-encrypted gen keys key1 -s bls"""
+                                subprocess.run(gen_key1_cmd, shell=True, check=True)
+                                print("Key generated.\r\n")
+
+                                gen_key2_cmd = f"""/home/pi/arm64-octez-signer -d /home/pi/.tezos-signer-encrypted gen keys key2 -s bls"""
+                                subprocess.run(gen_key2_cmd, shell=True, check=True)
+                                print("Key generated.\r\n")
+
+                                # Load the file
+                                with open('/home/pi/.tezos-signer-encrypted/public_key_hashs', 'r') as f:
+                                    data = json.load(f)
+
+                                # Extract the "value" fields into a list
+                                keys = [entry['value'] for entry in data if 'value' in entry]
+                                entered_digits.clear()
+                                Page = "show_key"
+
+                                show = Image.open(os.path.join(picdir, 'show_addr.bmp'))
+                                addr_image = Image.new("1", (250,40), 1)
+                                addr_draw = ImageDraw.Draw(addr_image)
+                                # draw.text(x,y)
+                                addr_draw.text((0,20), keys[0], font=font12, fill=0)
+                                addr_draw.text((0,0), keys[1], font=font12, fill=0)
+                                addr_rotated = addr_image.rotate(90, expand=True)
+                                show.paste(addr_rotated,(30,0))
+                                epd.displayPartBaseImage(epd.getbuffer(show))
+
+                            except subprocess.CalledProcessError as e:
+                                print(f"Encryption error: {e}\r\n")
+                                # Optionally reset to stage 0
+                                password_stage = 0
+                                entered_digits.clear()
+
+                        else:
+                            print("Passwords do not match.")
+                            entered_digits.clear()
+                            password_stage = 0
+
+                            image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+                            pwd = Image.new("1", (150, 50), 1)
+                            pwd_draw = ImageDraw.Draw(pwd)
+                            pwd_draw.text((10, 10), "Mismatch! Start over", font=font15, fill=0)
+                            pwd_rotated = pwd.rotate(90, expand=True)
+                            image.paste(pwd_rotated, (10, 100))
+                            draw_pwd_digit(image, digit)
+                            epd.displayPartBaseImage(epd.getbuffer(image))
+
+            elif(Page == "menu"):
+                #main menu
+                if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
+                    print("VALIDATE button\r\n")
+                    entered_digits.append(digit)
+
+                    # Update password field with new number of "*"
+                    pwd = Image.new("1", (150, 50), 1)
+                    pwd_draw = ImageDraw.Draw(pwd)
+                    masked_pwd = '*' * len(entered_digits)
+                    pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
+                    pwd_rotated = pwd.rotate(90, expand=True)
+                    image.paste(pwd_rotated, (10, 100))  # Same location as original
+
+                    epd.displayPartial(epd.getbuffer(image))
+                elif (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 58 and GT_Dev.Y[0] < 96):
+                    print("PLUS button\r\n")
+                    digit = (digit + 1) % 10
+                    draw_pwd_digit(image, digit)
+                    epd.displayPartial(epd.getbuffer(image))
+                elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 106 and GT_Dev.Y[0] < 144):
+                    print("DIGIT button\r\n")
+                elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 154 and GT_Dev.Y[0] < 192):
+                    print("MINUS button\r\n")
+                    digit = (digit - 1) % 10
+                    draw_pwd_digit(image, digit)
+                    epd.displayPartial(epd.getbuffer(image))
+                elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 202 and GT_Dev.Y[0] < 240):
+                    print("ERASE button\r\n")
+                    entered_digits = []  # ✅ Clear password digits
+
+                    # Reset password field
+                    pwd = Image.new("1", (150, 50), 1)
+                    pwd_draw = ImageDraw.Draw(pwd)
+                    pwd_draw.text((10, 10), "Password: ", font=font15, fill=0)
+                    pwd_rotated = pwd.rotate(90, expand=True)
+                    image.paste(pwd_rotated, (10, 100))
+
+                    epd.displayPartial(epd.getbuffer(image))
                 elif(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     print("DECRYT button\r\n")
-                    Page="show_key"
                     print("Mounting ecryptfs partition…")
                     # try to umount by default
                     try:
@@ -134,23 +300,62 @@ try:
                         print("failed to umount dir, but that's fine")
 
                     # mount
-                    # Uses a plain text password for the PoC
-                    mount_command = ["sudo mount -t ecryptfs -o \"rw,key=passphrase:passphrase_passwd=\"blsigner\",ecryptfs_cipher=aes,ecryptfs_key_bytes=16,ecryptfs_passthrough=n,ecryptfs_enable_filename_crypto=n,verbose=0,no_sig_cache\" /home/pi/.tezos-signer-encrypted/ /home/pi/.tezos-signer-encrypted/"]
-
+                    passphrase = ''.join(str(d) for d in entered_digits)
+                    mount_command = f"""sudo mount -t ecryptfs -o "rw,key=passphrase:passphrase_passwd={passphrase},ecryptfs_cipher=aes,ecryptfs_key_bytes=16,ecryptfs_passthrough=n,ecryptfs_enable_filename_crypto=n,verbose=0,no_sig_cache" /home/pi/.tezos-signer-encrypted/ /home/pi/.tezos-signer-encrypted/"""
                     try:
                         subprocess.run(mount_command, shell=True, check=True)
-                        print("Mounted successfully!")
-                    except subprocess.CalledProcessError as e:
-                        print(f"Error: {e}")
+                        print("Mounted successfully!\r\n")
 
-                    show = Image.open(os.path.join(picdir, 'show_addr.bmp'))
-                    addr_image = Image.new("1", (250,20), 1)
-                    addr_draw = ImageDraw.Draw(addr_image)
-                    # tz4 addr is hardcoded for the PoC
-                    addr_draw.text((0,0), "tz4GGZ1E2i4UFchCTMB3VgdDYT9CcxQpAWWd", font=font12, fill=0)
-                    addr_rotated = addr_image.rotate(90, expand=True)
-                    show.paste(addr_rotated,(30,0))
-                    epd.displayPartBaseImage(epd.getbuffer(show))
+                        if is_json_file('/home/pi/.tezos-signer-encrypted/public_key_hashs'):
+                            # Load the file
+                            with open('/home/pi/.tezos-signer-encrypted/public_key_hashs', 'r') as f:
+                                data = json.load(f)
+
+                            # Extract the "value" fields into a list
+                            keys = [entry['value'] for entry in data if 'value' in entry]
+                            Page="show_key"
+
+                            entered_digits.clear()
+                            show = Image.open(os.path.join(picdir, 'show_addr.bmp'))
+                            addr_image = Image.new("1", (250,40), 1)
+                            addr_draw = ImageDraw.Draw(addr_image)
+                            # draw.text(x,y)
+                            addr_draw.text((0,20), keys[0], font=font12, fill=0)
+                            addr_draw.text((0,0), keys[1], font=font12, fill=0)
+                            addr_rotated = addr_image.rotate(90, expand=True)
+                            show.paste(addr_rotated,(30,0))
+                            epd.displayPartBaseImage(epd.getbuffer(show))
+                        else:
+                            try:
+                                subprocess.run(["sudo umount /home/pi/.tezos-signer-encrypted"], shell=True, check=True)
+                            except subprocess.CalledProcessError:
+                                print("failed to umount dir, but that's fine")
+                            print("Passwords do not match.")
+                            entered_digits.clear()
+                            image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+                            pwd = Image.new("1", (150, 50), 1)
+                            pwd_draw = ImageDraw.Draw(pwd)
+                            pwd_draw.text((10, 10), "Incorrect! Retry", font=font15, fill=0)
+                            pwd_rotated = pwd.rotate(90, expand=True)
+                            image.paste(pwd_rotated, (10, 100))
+                            draw_pwd_digit(image, digit)
+                            epd.displayPartBaseImage(epd.getbuffer(image))
+
+                    except:
+                        try:
+                            subprocess.run(["sudo umount /home/pi/.tezos-signer-encrypted"], shell=True, check=True)
+                        except subprocess.CalledProcessError:
+                            print("failed to umount dir, but that's fine")
+                        print("Mount error.")
+                        entered_digits.clear()
+                        image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+                        pwd = Image.new("1", (150, 50), 1)
+                        pwd_draw = ImageDraw.Draw(pwd)
+                        pwd_draw.text((10, 10), "Incorrect! Retry", font=font15, fill=0)
+                        pwd_rotated = pwd.rotate(90, expand=True)
+                        image.paste(pwd_rotated, (10, 100))
+                        draw_pwd_digit(image, digit)
+                        epd.displayPartBaseImage(epd.getbuffer(image))
 
             if(Page == "show_key"):
                 if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 110):
@@ -186,6 +391,7 @@ try:
             if(Page == "unencrypted"):
                 ReFlag = 1
                 print("DEVICE IS UNENCRYPTED\r\n")
+                raise NameError('Initialised')
 
 
 except IOError as e:
@@ -199,4 +405,9 @@ except KeyboardInterrupt:
     time.sleep(2)
     t.join()
     epd.Dev_exit()
+    exit()
+
+except NameError:
+    print("DEVICE IS READY\r\n")
+    time.sleep(2)
     exit()

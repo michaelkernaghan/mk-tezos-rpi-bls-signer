@@ -29,6 +29,7 @@ init_mode = False
 entered_digits = []
 password_stage = 0
 first_password = []
+signer_data_dir = "/home/pi/.tezos-signer-encrypted/"
 
 def pthread_irq() :
     print("pthread running")
@@ -81,7 +82,7 @@ try:
     font12 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 12)
 
     # Check if encrypted dir exists
-    enc_dir = Path("/home/pi/.tezos-signer-encrypted/")
+    enc_dir = Path(signer_data_dir)
     if not enc_dir.exists():
         print("Encrypted directory not found, switching to INIT mode.")
         init_mode = True
@@ -196,24 +197,24 @@ try:
                         if entered_digits == first_password:
                             print("Passwords match, encrypting folder...\r\n")
 
-                            os.makedirs("/home/pi/.tezos-signer-encrypted/", exist_ok=True)
+                            os.makedirs(signer_data_dir, exist_ok=True)
 
                             # Encrypt the dir using the entered password
                             passphrase = ''.join(str(d) for d in entered_digits)
-                            encrypt_cmd = f"""sudo mount -t ecryptfs -o "rw,key=passphrase:passphrase_passwd={passphrase},ecryptfs_cipher=aes,ecryptfs_key_bytes=16,ecryptfs_passthrough=n,ecryptfs_enable_filename_crypto=n,verbose=0,no_sig_cache" /home/pi/.tezos-signer-encrypted/ /home/pi/.tezos-signer-encrypted/"""
+                            encrypt_cmd = f"""sudo mount -t ecryptfs -o "rw,key=passphrase:passphrase_passwd={passphrase},ecryptfs_cipher=aes,ecryptfs_key_bytes=16,ecryptfs_passthrough=n,ecryptfs_enable_filename_crypto=n,verbose=0,no_sig_cache" {signer_data_dir} {signer_data_dir}"""
                             try:
                                 subprocess.run(encrypt_cmd, shell=True, check=True)
                                 print("Encryption successful.\r\n")
-                                gen_key1_cmd = f"""/home/pi/arm64-octez-signer -d /home/pi/.tezos-signer-encrypted gen keys key1 -s bls"""
+                                gen_key1_cmd = f"""/home/pi/arm64-octez-signer -d {signer_data_dir} gen keys key1 -s bls"""
                                 subprocess.run(gen_key1_cmd, shell=True, check=True)
                                 print("Key generated.\r\n")
 
-                                gen_key2_cmd = f"""/home/pi/arm64-octez-signer -d /home/pi/.tezos-signer-encrypted gen keys key2 -s bls"""
+                                gen_key2_cmd = f"""/home/pi/arm64-octez-signer -d {signer_data_dir} gen keys key2 -s bls"""
                                 subprocess.run(gen_key2_cmd, shell=True, check=True)
                                 print("Key generated.\r\n")
 
                                 # Load the file
-                                with open('/home/pi/.tezos-signer-encrypted/public_key_hashs', 'r') as f:
+                                with open(f"""{signer_data_dir}public_key_hashs""", 'r') as f:
                                     data = json.load(f)
 
                                 # Extract the "value" fields into a list
@@ -295,20 +296,20 @@ try:
                     print("Mounting ecryptfs partition…")
                     # try to umount by default
                     try:
-                        subprocess.run(["sudo umount /home/pi/.tezos-signer-encrypted"], shell=True, check=True)
+                        subprocess.run([f"""sudo umount {signer_data_dir}"""], shell=True, check=True)
                     except subprocess.CalledProcessError:
                         print("failed to umount dir, but that's fine")
 
                     # mount
                     passphrase = ''.join(str(d) for d in entered_digits)
-                    mount_command = f"""sudo mount -t ecryptfs -o "rw,key=passphrase:passphrase_passwd={passphrase},ecryptfs_cipher=aes,ecryptfs_key_bytes=16,ecryptfs_passthrough=n,ecryptfs_enable_filename_crypto=n,verbose=0,no_sig_cache" /home/pi/.tezos-signer-encrypted/ /home/pi/.tezos-signer-encrypted/"""
+                    mount_command = f"""sudo mount -t ecryptfs -o "rw,key=passphrase:passphrase_passwd={passphrase},ecryptfs_cipher=aes,ecryptfs_key_bytes=16,ecryptfs_passthrough=n,ecryptfs_enable_filename_crypto=n,verbose=0,no_sig_cache" {signer_data_dir} {signer_data_dir}"""
                     try:
                         subprocess.run(mount_command, shell=True, check=True)
                         print("Mounted successfully!\r\n")
 
-                        if is_json_file('/home/pi/.tezos-signer-encrypted/public_key_hashs'):
+                        if is_json_file(f"""{signer_data_dir}public_key_hashs"""):
                             # Load the file
-                            with open('/home/pi/.tezos-signer-encrypted/public_key_hashs', 'r') as f:
+                            with open(f"""{signer_data_dir}public_key_hashs""", 'r') as f:
                                 data = json.load(f)
 
                             # Extract the "value" fields into a list
@@ -327,7 +328,7 @@ try:
                             epd.displayPartBaseImage(epd.getbuffer(show))
                         else:
                             try:
-                                subprocess.run(["sudo umount /home/pi/.tezos-signer-encrypted"], shell=True, check=True)
+                                subprocess.run([f"""sudo umount {signer_data_dir}"""], shell=True, check=True)
                             except subprocess.CalledProcessError:
                                 print("failed to umount dir, but that's fine")
                             print("Passwords do not match.")
@@ -343,7 +344,7 @@ try:
 
                     except:
                         try:
-                            subprocess.run(["sudo umount /home/pi/.tezos-signer-encrypted"], shell=True, check=True)
+                            subprocess.run([f"""sudo umount {signer_data_dir}"""], shell=True, check=True)
                         except subprocess.CalledProcessError:
                             print("failed to umount dir, but that's fine")
                         print("Mount error.")

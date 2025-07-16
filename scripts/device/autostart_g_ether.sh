@@ -1,6 +1,6 @@
 #!/bin/sh
 
-TIMESTAMP=[G_ETHER_AUTOSTART]$(date "+%Y-%m-%d %H:%M:%S")
+TIMESTAMP="[G_ETHER_AUTOSTART]$(date "+%Y-%m-%d %H:%M:%S")"
 
 echo "$TIMESTAMP - Sleeping for g_ether"
 

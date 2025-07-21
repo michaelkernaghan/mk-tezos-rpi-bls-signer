@@ -91,7 +91,7 @@ try:
         Page = "menu"
 
     if Page == "menu":
-        image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+        image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
         # Create layout to display the password
         pwd = Image.new("1", (150, 50), 1)
         pwd_draw = ImageDraw.Draw(pwd)
@@ -99,7 +99,7 @@ try:
         pwd_rotated = pwd.rotate(90, expand=True)
         image.paste(pwd_rotated, (10, 100))
     elif Page == "init":
-        image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+        image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
         pwd = Image.new("1", (150, 50), 1)
         pwd_draw = ImageDraw.Draw(pwd)
         pwd_draw.text((10, 10), "Create Password", font=font15, fill=0)
@@ -136,19 +136,31 @@ try:
 
             if Page == "init":
                  #main menu
-                if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
+                if (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     print("VALIDATE button\r\n")
                     entered_digits.append(digit)
-
-                    # Update password field with new number of "*"
-                    pwd = Image.new("1", (150, 50), 1)
-                    pwd_draw = ImageDraw.Draw(pwd)
-                    masked_pwd = '*' * len(entered_digits)
-                    pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
-                    pwd_rotated = pwd.rotate(90, expand=True)
-                    image.paste(pwd_rotated, (10, 100))  # Same location as original
-
-                    epd.displayPartial(epd.getbuffer(image))
+                    entered_digits_len = len(entered_digits)
+                    if entered_digits_len == 4:
+                        print("VALIDATE button, show ok button\r\n")
+                        image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+                        pwd = Image.new("1", (150, 50), 1)
+                        pwd_draw = ImageDraw.Draw(pwd)
+                        masked_pwd = '*' * len(entered_digits)
+                        pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
+                        pwd_rotated = pwd.rotate(90, expand=True)
+                        draw_pwd_digit(image, digit)
+                        image.paste(pwd_rotated, (10, 100))
+                        epd.displayPartial(epd.getbuffer(image))
+                    else:
+                        print("VALIDATE button\r\n")
+                        # Update password field with new number of "*"
+                        pwd = Image.new("1", (150, 50), 1)
+                        pwd_draw = ImageDraw.Draw(pwd)
+                        masked_pwd = '*' * len(entered_digits)
+                        pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
+                        pwd_rotated = pwd.rotate(90, expand=True)
+                        image.paste(pwd_rotated, (10, 100))  # Same location as original
+                        epd.displayPartial(epd.getbuffer(image))
                 elif (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 58 and GT_Dev.Y[0] < 96):
                     print("PLUS button\r\n")
                     digit = (digit + 1) % 10
@@ -166,12 +178,13 @@ try:
                     entered_digits = []  # ✅ Clear password digits
 
                     # Reset password field
+                    image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
                     pwd = Image.new("1", (150, 50), 1)
                     pwd_draw = ImageDraw.Draw(pwd)
                     pwd_draw.text((10, 10), "Password: ", font=font15, fill=0)
                     pwd_rotated = pwd.rotate(90, expand=True)
                     image.paste(pwd_rotated, (10, 100))
-
+                    draw_pwd_digit(image, digit)
                     epd.displayPartial(epd.getbuffer(image))
                 elif(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     print("CREATE PASSWORD button\r\n")
@@ -181,7 +194,7 @@ try:
                         entered_digits.clear()
                         password_stage = 1
 
-                        image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+                        image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
                         pwd = Image.new("1", (150, 50), 1)
                         pwd_draw = ImageDraw.Draw(pwd)
                         pwd_draw.text((10, 10), "Confirm Password", font=font15, fill=0)
@@ -243,7 +256,7 @@ try:
                             entered_digits.clear()
                             password_stage = 0
 
-                            image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+                            image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
                             pwd = Image.new("1", (150, 50), 1)
                             pwd_draw = ImageDraw.Draw(pwd)
                             pwd_draw.text((10, 10), "Mismatch! Start over", font=font15, fill=0)
@@ -257,16 +270,28 @@ try:
                 if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     print("VALIDATE button\r\n")
                     entered_digits.append(digit)
-
-                    # Update password field with new number of "*"
-                    pwd = Image.new("1", (150, 50), 1)
-                    pwd_draw = ImageDraw.Draw(pwd)
-                    masked_pwd = '*' * len(entered_digits)
-                    pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
-                    pwd_rotated = pwd.rotate(90, expand=True)
-                    image.paste(pwd_rotated, (10, 100))  # Same location as original
-
-                    epd.displayPartial(epd.getbuffer(image))
+                    entered_digits_len = len(entered_digits)
+                    if entered_digits_len == 4:
+                        print("VALIDATE button, show ok button\r\n")
+                        image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+                        pwd = Image.new("1", (150, 50), 1)
+                        pwd_draw = ImageDraw.Draw(pwd)
+                        masked_pwd = '*' * len(entered_digits)
+                        pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
+                        pwd_rotated = pwd.rotate(90, expand=True)
+                        draw_pwd_digit(image, digit)
+                        image.paste(pwd_rotated, (10, 100))
+                        epd.displayPartial(epd.getbuffer(image))
+                    else:
+                        print("VALIDATE button\r\n")
+                        # Update password field with new number of "*"
+                        pwd = Image.new("1", (150, 50), 1)
+                        pwd_draw = ImageDraw.Draw(pwd)
+                        masked_pwd = '*' * len(entered_digits)
+                        pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
+                        pwd_rotated = pwd.rotate(90, expand=True)
+                        image.paste(pwd_rotated, (10, 100))  # Same location as original
+                        epd.displayPartial(epd.getbuffer(image))
                 elif (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 58 and GT_Dev.Y[0] < 96):
                     print("PLUS button\r\n")
                     digit = (digit + 1) % 10
@@ -284,12 +309,13 @@ try:
                     entered_digits = []  # ✅ Clear password digits
 
                     # Reset password field
+                    image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
                     pwd = Image.new("1", (150, 50), 1)
                     pwd_draw = ImageDraw.Draw(pwd)
                     pwd_draw.text((10, 10), "Password: ", font=font15, fill=0)
                     pwd_rotated = pwd.rotate(90, expand=True)
                     image.paste(pwd_rotated, (10, 100))
-
+                    draw_pwd_digit(image, digit)
                     epd.displayPartial(epd.getbuffer(image))
                 elif(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     print("DECRYT button\r\n")
@@ -333,7 +359,7 @@ try:
                                 print("failed to umount dir, but that's fine")
                             print("Passwords do not match.")
                             entered_digits.clear()
-                            image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+                            image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
                             pwd = Image.new("1", (150, 50), 1)
                             pwd_draw = ImageDraw.Draw(pwd)
                             pwd_draw.text((10, 10), "Incorrect! Retry", font=font15, fill=0)
@@ -349,7 +375,7 @@ try:
                             print("failed to umount dir, but that's fine")
                         print("Mount error.")
                         entered_digits.clear()
-                        image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+                        image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
                         pwd = Image.new("1", (150, 50), 1)
                         pwd_draw = ImageDraw.Draw(pwd)
                         pwd_draw.text((10, 10), "Incorrect! Retry", font=font15, fill=0)
@@ -375,7 +401,7 @@ try:
                     Page = "unencrypted"
                     lockscreen = Image.new("1", (122,250), 1)
                     lockscreen_draw = ImageDraw.Draw(lockscreen)
-                    lockscreen_draw.text((0,(122-15)/2), "BLSigner Unikey v.0", font=font12, fill=0)
+                    lockscreen_draw.text((0,(122-15)/2), "Tezos RPI BLS signer v.0", font=font12, fill=0)
                     rotated = lockscreen.rotate(90, expand=True)
                     lockscreen.paste(rotated, (0,10))
 

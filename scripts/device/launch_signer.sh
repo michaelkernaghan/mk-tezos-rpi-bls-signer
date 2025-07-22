@@ -5,8 +5,6 @@ SIGNER_BIN="/home/pi/$SIGNER_BIN_BASENAME"
 
 SIGNER_ID="$(/bin/pidof $SIGNER_BIN_BASENAME)"
 
-SIGNER_LOG_FILE="/home/pi/octez-signer.log"
-
 if [ -n "$SIGNER_ID" ]; then
   echo -n "Signer already running. Restarting it ... "
   kill -9 "$SIGNER_ID"
@@ -14,7 +12,5 @@ if [ -n "$SIGNER_ID" ]; then
 fi
 
 echo -n "Launching signer ... "
-"$SIGNER_BIN" -d /home/pi/.tezos-signer-encrypted launch socket signer -a 10.0.0.1 -W --allow-list-known-keys >> $SIGNER_LOG_FILE 2>&1 &
+"$SIGNER_BIN" -d /home/pi/.tezos-signer-encrypted launch socket signer -a 10.0.0.1 -W --allow-list-known-keys --allow-to-prove-possession --check-high-watermark --magic-bytes 0x11,0x12,0x13 &
 echo "Done"
-
-cmd "$(head -n 1 $SIGNER_LOG_FILE)"

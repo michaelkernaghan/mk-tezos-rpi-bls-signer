@@ -462,8 +462,12 @@ try:
                     Page = "unencrypted"
                     lockscreen = Image.new("1", (122,250), 1)
                     lockscreen_draw = ImageDraw.Draw(lockscreen)
-                    lockscreen_draw.text((0,(122-30)/2), "Tezos RPI BLS", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122)/2), "signer v.0", font=font12, fill=0)
+                    lockscreen_draw.text((0,(122-90)/2), "Tezos RPI BLS", font=font12, fill=0)
+                    lockscreen_draw.text((0,(122-60)/2), "signer v.0", font=font12, fill=0)
+                    lockscreen_draw.text((0,(122-30)/2), "Latest block", font=font12, fill=0)
+                    lockscreen_draw.text((0,(122-0)/2), "  Level:", font=font12, fill=0)
+                    lockscreen_draw.text((0,(122+30)/2), "Latest attestation", font=font12, fill=0)
+                    lockscreen_draw.text((0,(122+60)/2), "  Level:", font=font12, fill=0)
                     rotated = lockscreen.rotate(90, expand=True)
                     lockscreen.paste(rotated, (0,10))
 
@@ -474,14 +478,65 @@ try:
                     xtz = xtz.rotate(90, expand=True)
                     lockscreen.paste(xtz,((122-new_height)//2,160))
 
+                    refresh = Image.open(os.path.join(picdir, 'refresh.bmp'))
+                    width, height = refresh.size
+                    new_height = round(height//3.5)
+                    refresh = refresh.resize((round(width//3.5), new_height))
+                    refresh = refresh.rotate(90, expand=True)
+                    lockscreen.paste(refresh,((122-new_height-40)//2,5))
+
                     epd.displayPartBaseImage(epd.getbuffer(lockscreen))
 
             # Unencrypted menu
             if(Page == "unencrypted"):
-                ReFlag = 1
-                print("DEVICE IS UNENCRYPTED\r\n")
-                raise NameError('Initialised')
+                if(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
+                    ReFlag = 1
+                    if is_json_file(f"""{signer_data_dir}attestation_high_watermarks"""):
+                        # Load the file
+                        with open(f"""{signer_data_dir}attestation_high_watermarks""", 'r') as f:
+                            data = json.load(f)
+                        for network_key, delegates in data.items():
+                            for delegate, info in delegates.items():
+                                attested_level = info.get('level')
+                                print(f"""Delegate: {delegate}, Level: {attested_level}""")
+                    else:
+                        attested_level = 0
+                    if is_json_file(f"""{signer_data_dir}block_high_watermarks"""):
+                        # Load the file
+                        with open(f"""{signer_data_dir}block_high_watermarks""", 'r') as f:
+                            data = json.load(f)
+                        for network_key, delegates in data.items():
+                            for delegate, info in delegates.items():
+                                baked_level = info.get('level')
+                                print(f"""Delegate: {delegate}, Level: {baked_level}""")
+                    else:
+                        baked_level = 0
 
+                    lockscreen = Image.new("1", (122,250), 1)
+                    lockscreen_draw = ImageDraw.Draw(lockscreen)
+                    lockscreen_draw.text((0,(122-90)/2), "Tezos RPI BLS", font=font12, fill=0)
+                    lockscreen_draw.text((0,(122-60)/2), "signer v.0", font=font12, fill=0)
+                    lockscreen_draw.text((0,(122-30)/2), "Latest block", font=font12, fill=0)
+                    lockscreen_draw.text((0,(122-0)/2), f"  Level: {baked_level}", font=font12, fill=0)
+                    lockscreen_draw.text((0,(122+30)/2), "Latest attestation", font=font12, fill=0)
+                    lockscreen_draw.text((0,(122+60)/2), f"  Level: {attested_level}", font=font12, fill=0)
+                    rotated = lockscreen.rotate(90, expand=True)
+                    lockscreen.paste(rotated, (0,10))
+
+                    xtz = Image.open(os.path.join(picdir, 'tezos-xtz-logo.bmp'))
+                    width, height = xtz.size
+                    new_height = round(height//1.3)
+                    xtz = xtz.resize((round(width//1.3), new_height))
+                    xtz = xtz.rotate(90, expand=True)
+                    lockscreen.paste(xtz,((122-new_height)//2,160))
+
+                    refresh = Image.open(os.path.join(picdir, 'refresh.bmp'))
+                    width, height = refresh.size
+                    new_height = round(height//3.5)
+                    refresh = refresh.resize((round(width//3.5), new_height))
+                    refresh = refresh.rotate(90, expand=True)
+                    lockscreen.paste(refresh,((122-new_height-40)//2,5))
+                    epd.displayPartial(epd.getbuffer(lockscreen))
 
 except IOError as e:
     logging.info(e)

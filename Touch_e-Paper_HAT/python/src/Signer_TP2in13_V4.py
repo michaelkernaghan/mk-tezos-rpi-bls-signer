@@ -122,6 +122,20 @@ try:
 
     epd.init(epd.PART_UPDATE)
 
+    def plus_button_pressed(epd,digit):
+        print("PLUS button\r\n")
+        digit = (digit + 1) % 10
+        draw_pwd_digit(image, digit)
+        epd.displayPartial(epd.getbuffer(image))
+        return digit
+
+    def minus_button_pressed(epd,digit):
+        print("MINUS button\r\n")
+        digit = (digit - 1) % 10
+        draw_pwd_digit(image, digit)
+        epd.displayPartial(epd.getbuffer(image))
+        return digit
+
     while(1):
         # Sleeping seems to be a bad idea for the touch screen input, it seems to double some touches
         # time.sleep(0.5)
@@ -162,17 +176,9 @@ try:
                         image.paste(pwd_rotated, (10, 100))  # Same location as original
                         epd.displayPartial(epd.getbuffer(image))
                 elif (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 58 and GT_Dev.Y[0] < 96):
-                    print("PLUS button\r\n")
-                    digit = (digit + 1) % 10
-                    draw_pwd_digit(image, digit)
-                    epd.displayPartial(epd.getbuffer(image))
-                elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 106 and GT_Dev.Y[0] < 144):
-                    print("DIGIT button\r\n")
+                    digit = plus_button_pressed(epd,digit)
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 154 and GT_Dev.Y[0] < 192):
-                    print("MINUS button\r\n")
-                    digit = (digit - 1) % 10
-                    draw_pwd_digit(image, digit)
-                    epd.displayPartial(epd.getbuffer(image))
+                    digit = minus_button_pressed(epd,digit)
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 202 and GT_Dev.Y[0] < 240):
                     print("ERASE button\r\n")
                     entered_digits = []  # ✅ Clear password digits
@@ -340,17 +346,9 @@ try:
                         image.paste(pwd_rotated, (10, 100))  # Same location as original
                         epd.displayPartial(epd.getbuffer(image))
                 elif (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 58 and GT_Dev.Y[0] < 96):
-                    print("PLUS button\r\n")
-                    digit = (digit + 1) % 10
-                    draw_pwd_digit(image, digit)
-                    epd.displayPartial(epd.getbuffer(image))
-                elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 106 and GT_Dev.Y[0] < 144):
-                    print("DIGIT button\r\n")
+                    digit = plus_button_pressed(epd,digit)
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 154 and GT_Dev.Y[0] < 192):
-                    print("MINUS button\r\n")
-                    digit = (digit - 1) % 10
-                    draw_pwd_digit(image, digit)
-                    epd.displayPartial(epd.getbuffer(image))
+                    digit = minus_button_pressed(epd,digit)
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 202 and GT_Dev.Y[0] < 240):
                     print("ERASE button\r\n")
                     entered_digits = []  # ✅ Clear password digits

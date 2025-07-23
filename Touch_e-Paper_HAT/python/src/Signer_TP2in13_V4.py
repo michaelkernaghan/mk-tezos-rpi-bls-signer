@@ -81,6 +81,12 @@ try:
     font15 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 15)
     font12 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 12)
 
+    create_pwd = "Create Password"
+    confirm_pwd = "Confirm Password"
+    input_pwd = "Password:"
+    incorrect_pwd = "Incorrect! Retry"
+    mismatch_pwd = "Mismatch! Start over"
+
     # Check if encrypted dir exists
     enc_dir = Path(signer_data_dir)
     if not enc_dir.exists():
@@ -90,23 +96,17 @@ try:
     else:
         Page = "menu"
 
+    image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
+    # Create layout to display the password
+    pwd = Image.new("1", (150, 50), 1)
+    pwd_draw = ImageDraw.Draw(pwd)
     if Page == "menu":
-        image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-        # Create layout to display the password
-        pwd = Image.new("1", (150, 50), 1)
-        pwd_draw = ImageDraw.Draw(pwd)
-        pwd_draw.text((10, 10), "Password:", font=font15, fill=0)
-        pwd_rotated = pwd.rotate(90, expand=True)
-        image.paste(pwd_rotated, (10, 100))
-    elif Page == "init":
-        image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-        pwd = Image.new("1", (150, 50), 1)
-        pwd_draw = ImageDraw.Draw(pwd)
-        pwd_draw.text((10, 10), "Create Password", font=font15, fill=0)
-        pwd_rotated = pwd.rotate(90, expand=True)
-        image.paste(pwd_rotated, (10, 100))
+        pwd_draw.text((10, 10), input_pwd, font=font15, fill=0)
+    else:
+        pwd_draw.text((10, 10), create_pwd, font=font15, fill=0)
+    pwd_rotated = pwd.rotate(90, expand=True)
+    image.paste(pwd_rotated, (10, 100))
     epd.displayPartBaseImage(epd.getbuffer(image))
-
 
     # Default digit for the password input
     digit = 5
@@ -122,6 +122,134 @@ try:
 
     epd.init(epd.PART_UPDATE)
 
+    def refresh_pwd_input(epd,image,entered_digits,digit,msg_pwd=None,full_refresh=False):
+        entered_digits_len = len(entered_digits)
+        if entered_digits_len >= 4:
+            print("show ok button\r\n")
+            image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+        pwd = Image.new("1", (150, 50), 1)
+        pwd_draw = ImageDraw.Draw(pwd)
+        if msg_pwd is None:
+            masked_pwd = '*' * len(entered_digits)
+            pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
+        else:
+            pwd_draw.text((10, 10), msg_pwd, font=font15, fill=0)
+        pwd_rotated = pwd.rotate(90, expand=True)
+        draw_pwd_digit(image, digit)
+        image.paste(pwd_rotated, (10, 100))
+        if full_refresh:
+            epd.displayPartBaseImage(epd.getbuffer(image))
+        else:
+            epd.displayPartial(epd.getbuffer(image))
+
+    def validate_button_pressed(epd,image,entered_digits,digit):
+        print("VALIDATE button\r\n")
+        entered_digits.append(digit)
+        refresh_pwd_input(epd,image,entered_digits,digit)
+        return entered_digits
+
+    def plus_button_pressed(epd,image,entered_digits,digit):
+        print("PLUS button\r\n")
+        digit = (digit + 1) % 10
+        refresh_pwd_input(epd,image,entered_digits,digit)
+        return digit
+
+    def minus_button_pressed(epd,image,entered_digits,digit):
+        print("MINUS button\r\n")
+        digit = (digit - 1) % 10
+        refresh_pwd_input(epd,image,entered_digits,digit)
+        return digit
+
+    def erase_button_pressed(epd,image,entered_digits,digit):
+        print("ERASE button\r\n")
+        entered_digits = []  # ✅ Clear password digits
+        refresh_pwd_input(epd,image,entered_digits,digit)
+        return entered_digits
+
+    def refresh_waiting_screen(epd,image,msg_line1,msg_line2=None,full_refresh=False):
+        waitingscreen = Image.new("1", (122,250), 1)
+        waitingscreen_draw = ImageDraw.Draw(waitingscreen)
+        if msg_line2 is None:
+            waitingscreen_draw.text((0,(122-15)/2), msg_line1, font=font12, fill=0)
+        else:
+            waitingscreen_draw.text((0,(122-30)/2), msg_line1, font=font12, fill=0)
+            waitingscreen_draw.text((0,(122)/2), msg_line2, font=font12, fill=0)
+        rotated = waitingscreen.rotate(90, expand=True)
+        waitingscreen.paste(rotated, (0,10))
+
+        xtz = Image.open(os.path.join(picdir, 'hourglass.bmp'))
+        width, height = xtz.size
+        new_height = round(height//1.3)
+        xtz = xtz.resize((round(width//1.3), new_height))
+        xtz = xtz.rotate(90, expand=True)
+        waitingscreen.paste(xtz,((122-new_height)//2,160))
+        if full_refresh:
+            epd.displayPartBaseImage(epd.getbuffer(waitingscreen))
+        else:
+            epd.displayPartial(epd.getbuffer(waitingscreen))
+
+    def refresh_running_screen(epd,image,full_refresh=False):
+        if is_json_file(f"""{signer_data_dir}attestation_high_watermarks"""):
+            # Load the file
+            with open(f"""{signer_data_dir}attestation_high_watermarks""", 'r') as f:
+                data = json.load(f)
+            for network_key, delegates in data.items():
+                for delegate, info in delegates.items():
+                    attested_level = info.get('level')
+                    print(f"""Delegate: {delegate}, Level: {attested_level}""")
+        else:
+            attested_level = 0
+        if is_json_file(f"""{signer_data_dir}block_high_watermarks"""):
+            # Load the file
+            with open(f"""{signer_data_dir}block_high_watermarks""", 'r') as f:
+                data = json.load(f)
+            for network_key, delegates in data.items():
+                for delegate, info in delegates.items():
+                    baked_level = info.get('level')
+                    print(f"""Delegate: {delegate}, Level: {baked_level}""")
+        else:
+            baked_level = 0
+
+        runningscreen = Image.new("1", (122,250), 1)
+        runningscreen_draw = ImageDraw.Draw(runningscreen)
+        runningscreen_draw.text((0,(122-90)/2), "Tezos RPI BLS", font=font12, fill=0)
+        runningscreen_draw.text((0,(122-60)/2), "signer v.0", font=font12, fill=0)
+        runningscreen_draw.text((0,(122-30)/2), "Latest block", font=font12, fill=0)
+        runningscreen_draw.text((0,(122-0)/2), f"  Level: {baked_level}", font=font12, fill=0)
+        runningscreen_draw.text((0,(122+30)/2), "Latest attestation", font=font12, fill=0)
+        runningscreen_draw.text((0,(122+60)/2), f"  Level: {attested_level}", font=font12, fill=0)
+        rotated = runningscreen.rotate(90, expand=True)
+        runningscreen.paste(rotated, (0,10))
+
+        xtz = Image.open(os.path.join(picdir, 'tezos-xtz-logo.bmp'))
+        width, height = xtz.size
+        new_height = round(height//1.3)
+        xtz = xtz.resize((round(width//1.3), new_height))
+        xtz = xtz.rotate(90, expand=True)
+        runningscreen.paste(xtz,((122-new_height)//2,160))
+
+        refresh = Image.open(os.path.join(picdir, 'refresh.bmp'))
+        width, height = refresh.size
+        new_height = round(height//3.5)
+        refresh = refresh.resize((round(width//3.5), new_height))
+        refresh = refresh.rotate(90, expand=True)
+        runningscreen.paste(refresh,((122-new_height-40)//2,5))
+        if full_refresh:
+            epd.displayPartBaseImage(epd.getbuffer(runningscreen))
+        else:
+            epd.displayPartial(epd.getbuffer(runningscreen))
+
+    def refresh_show_addr_screen(epd,image,keys):
+        show = Image.open(os.path.join(picdir, 'show_addr.bmp'))
+        addr_image = Image.new("1", (250,40), 1)
+        addr_draw = ImageDraw.Draw(addr_image)
+        # draw.text(x,y)
+        addr_draw.text((0,20), keys[0], font=font12, fill=0)
+        addr_draw.text((0,0), keys[1], font=font12, fill=0)
+        addr_rotated = addr_image.rotate(90, expand=True)
+        show.paste(addr_rotated,(30,0))
+        epd.displayPartBaseImage(epd.getbuffer(show))
+
     while(1):
         # Sleeping seems to be a bad idea for the touch screen input, it seems to double some touches
         # time.sleep(0.5)
@@ -135,97 +263,26 @@ try:
             GT_Dev.TouchpointFlag = 0
 
             if Page == "init":
-                 #main menu
-                if (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
-                    print("VALIDATE button\r\n")
-                    entered_digits.append(digit)
-                    entered_digits_len = len(entered_digits)
-                    if entered_digits_len == 4:
-                        print("VALIDATE button, show ok button\r\n")
-                        image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
-                        pwd = Image.new("1", (150, 50), 1)
-                        pwd_draw = ImageDraw.Draw(pwd)
-                        masked_pwd = '*' * len(entered_digits)
-                        pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
-                        pwd_rotated = pwd.rotate(90, expand=True)
-                        draw_pwd_digit(image, digit)
-                        image.paste(pwd_rotated, (10, 100))
-                        epd.displayPartial(epd.getbuffer(image))
-                    else:
-                        print("VALIDATE button\r\n")
-                        # Update password field with new number of "*"
-                        pwd = Image.new("1", (150, 50), 1)
-                        pwd_draw = ImageDraw.Draw(pwd)
-                        masked_pwd = '*' * len(entered_digits)
-                        pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
-                        pwd_rotated = pwd.rotate(90, expand=True)
-                        image.paste(pwd_rotated, (10, 100))  # Same location as original
-                        epd.displayPartial(epd.getbuffer(image))
+                #main menu
+                if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
+                    entered_digits = validate_button_pressed(epd,image,entered_digits,digit)
                 elif (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 58 and GT_Dev.Y[0] < 96):
-                    print("PLUS button\r\n")
-                    digit = (digit + 1) % 10
-                    draw_pwd_digit(image, digit)
-                    epd.displayPartial(epd.getbuffer(image))
-                elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 106 and GT_Dev.Y[0] < 144):
-                    print("DIGIT button\r\n")
+                    digit = plus_button_pressed(epd,image,entered_digits,digit)
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 154 and GT_Dev.Y[0] < 192):
-                    print("MINUS button\r\n")
-                    digit = (digit - 1) % 10
-                    draw_pwd_digit(image, digit)
-                    epd.displayPartial(epd.getbuffer(image))
+                    digit = minus_button_pressed(epd,image,entered_digits,digit)
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 202 and GT_Dev.Y[0] < 240):
-                    print("ERASE button\r\n")
-                    entered_digits = []  # ✅ Clear password digits
-
-                    # Reset password field
-                    image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-                    pwd = Image.new("1", (150, 50), 1)
-                    pwd_draw = ImageDraw.Draw(pwd)
-                    pwd_draw.text((10, 10), "Password: ", font=font15, fill=0)
-                    pwd_rotated = pwd.rotate(90, expand=True)
-                    image.paste(pwd_rotated, (10, 100))
-                    draw_pwd_digit(image, digit)
-                    epd.displayPartial(epd.getbuffer(image))
+                    entered_digits = erase_button_pressed(epd,image,entered_digits,digit)
                 elif(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     print("CREATE PASSWORD button\r\n")
-
                     if password_stage == 0:
                         first_password = list(entered_digits)
                         entered_digits.clear()
                         password_stage = 1
-
-                        image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-                        pwd = Image.new("1", (150, 50), 1)
-                        pwd_draw = ImageDraw.Draw(pwd)
-                        pwd_draw.text((10, 10), "Confirm Password", font=font15, fill=0)
-                        pwd_rotated = pwd.rotate(90, expand=True)
-                        image.paste(pwd_rotated, (10, 100))
-                        draw_pwd_digit(image, digit)
-                        epd.displayPartBaseImage(epd.getbuffer(image))
-
-                        entered_digits.clear()
-                        password_stage = 1
-
+                        refresh_pwd_input(epd,image,entered_digits,digit,confirm_pwd)
                     elif password_stage == 1:
                         if entered_digits == first_password:
                             print("Passwords match, encrypting folder...\r\n")
-
-                            waitingscreen = Image.new("1", (122,250), 1)
-                            waitingscreen_draw = ImageDraw.Draw(waitingscreen)
-                            waitingscreen_draw.text((0,(122-30)/2), "Creating encrypted", font=font12, fill=0)
-                            waitingscreen_draw.text((0,(122)/2), "folder", font=font12, fill=0)
-                            rotated = waitingscreen.rotate(90, expand=True)
-                            waitingscreen.paste(rotated, (0,10))
-
-                            xtz = Image.open(os.path.join(picdir, 'hourglass.bmp'))
-                            width, height = xtz.size
-                            new_height = round(height//1.3)
-                            xtz = xtz.resize((round(width//1.3), new_height))
-                            xtz = xtz.rotate(90, expand=True)
-                            waitingscreen.paste(xtz,((122-new_height)//2,160))
-
-                            epd.displayPartBaseImage(epd.getbuffer(waitingscreen))
-
+                            refresh_waiting_screen(epd,image,"Creating encrypted","folder",True)
                             os.makedirs(signer_data_dir, exist_ok=True)
 
                             # Encrypt the dir using the entered password
@@ -234,41 +291,12 @@ try:
                             try:
                                 subprocess.run(encrypt_cmd, shell=True, check=True)
                                 print("Encryption successful.\r\n")
-
-                                waitingscreen = Image.new("1", (122,250), 1)
-                                waitingscreen_draw = ImageDraw.Draw(waitingscreen)
-                                waitingscreen_draw.text((0,(122-15)/2), "Generating first key", font=font12, fill=0)
-                                rotated = waitingscreen.rotate(90, expand=True)
-                                waitingscreen.paste(rotated, (0,10))
-
-                                xtz = Image.open(os.path.join(picdir, 'hourglass.bmp'))
-                                width, height = xtz.size
-                                new_height = round(height//1.3)
-                                xtz = xtz.resize((round(width//1.3), new_height))
-                                xtz = xtz.rotate(90, expand=True)
-                                waitingscreen.paste(xtz,((122-new_height)//2,160))
-
-                                epd.displayPartial(epd.getbuffer(waitingscreen))
-
+                                refresh_waiting_screen(epd,image,"Generating first key")
                                 gen_key1_cmd = f"""/home/pi/arm64-octez-signer -d {signer_data_dir} gen keys key1 -s bls"""
                                 subprocess.run(gen_key1_cmd, shell=True, check=True)
                                 print("Key generated.\r\n")
 
-                                waitingscreen = Image.new("1", (122,250), 1)
-                                waitingscreen_draw = ImageDraw.Draw(waitingscreen)
-                                waitingscreen_draw.text((0,(122-15)/2), "Generating second key", font=font12, fill=0)
-                                rotated = waitingscreen.rotate(90, expand=True)
-                                waitingscreen.paste(rotated, (0,10))
-
-                                xtz = Image.open(os.path.join(picdir, 'hourglass.bmp'))
-                                width, height = xtz.size
-                                new_height = round(height//1.3)
-                                xtz = xtz.resize((round(width//1.3), new_height))
-                                xtz = xtz.rotate(90, expand=True)
-                                waitingscreen.paste(xtz,((122-new_height)//2,160))
-
-                                epd.displayPartial(epd.getbuffer(waitingscreen))
-
+                                refresh_waiting_screen(epd,image,"Generating second key")
                                 gen_key2_cmd = f"""/home/pi/arm64-octez-signer -d {signer_data_dir} gen keys key2 -s bls"""
                                 subprocess.run(gen_key2_cmd, shell=True, check=True)
                                 print("Key generated.\r\n")
@@ -281,106 +309,32 @@ try:
                                 keys = [entry['value'] for entry in data if 'value' in entry]
                                 entered_digits.clear()
                                 Page = "show_key"
-
-                                show = Image.open(os.path.join(picdir, 'show_addr.bmp'))
-                                addr_image = Image.new("1", (250,40), 1)
-                                addr_draw = ImageDraw.Draw(addr_image)
-                                # draw.text(x,y)
-                                addr_draw.text((0,20), keys[0], font=font12, fill=0)
-                                addr_draw.text((0,0), keys[1], font=font12, fill=0)
-                                addr_rotated = addr_image.rotate(90, expand=True)
-                                show.paste(addr_rotated,(30,0))
-                                epd.displayPartBaseImage(epd.getbuffer(show))
-
+                                refresh_show_addr_screen(epd,image,keys)
                             except subprocess.CalledProcessError as e:
                                 print(f"Encryption error: {e}\r\n")
                                 # Optionally reset to stage 0
                                 password_stage = 0
                                 entered_digits.clear()
-
                         else:
                             print("Passwords do not match.")
                             entered_digits.clear()
                             password_stage = 0
-
-                            image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-                            pwd = Image.new("1", (150, 50), 1)
-                            pwd_draw = ImageDraw.Draw(pwd)
-                            pwd_draw.text((10, 10), "Mismatch! Start over", font=font15, fill=0)
-                            pwd_rotated = pwd.rotate(90, expand=True)
-                            image.paste(pwd_rotated, (10, 100))
-                            draw_pwd_digit(image, digit)
-                            epd.displayPartBaseImage(epd.getbuffer(image))
-
+                            refresh_pwd_input(epd,image,entered_digits,digit,mismatch_pwd)
             elif(Page == "menu"):
                 #main menu
                 if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
-                    print("VALIDATE button\r\n")
-                    entered_digits.append(digit)
-                    entered_digits_len = len(entered_digits)
-                    if entered_digits_len == 4:
-                        print("VALIDATE button, show ok button\r\n")
-                        image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
-                        pwd = Image.new("1", (150, 50), 1)
-                        pwd_draw = ImageDraw.Draw(pwd)
-                        masked_pwd = '*' * len(entered_digits)
-                        pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
-                        pwd_rotated = pwd.rotate(90, expand=True)
-                        draw_pwd_digit(image, digit)
-                        image.paste(pwd_rotated, (10, 100))
-                        epd.displayPartial(epd.getbuffer(image))
-                    else:
-                        print("VALIDATE button\r\n")
-                        # Update password field with new number of "*"
-                        pwd = Image.new("1", (150, 50), 1)
-                        pwd_draw = ImageDraw.Draw(pwd)
-                        masked_pwd = '*' * len(entered_digits)
-                        pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
-                        pwd_rotated = pwd.rotate(90, expand=True)
-                        image.paste(pwd_rotated, (10, 100))  # Same location as original
-                        epd.displayPartial(epd.getbuffer(image))
+                    entered_digits = validate_button_pressed(epd,image,entered_digits,digit)
                 elif (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 58 and GT_Dev.Y[0] < 96):
-                    print("PLUS button\r\n")
-                    digit = (digit + 1) % 10
-                    draw_pwd_digit(image, digit)
-                    epd.displayPartial(epd.getbuffer(image))
-                elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 106 and GT_Dev.Y[0] < 144):
-                    print("DIGIT button\r\n")
+                    digit = plus_button_pressed(epd,image,entered_digits,digit)
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 154 and GT_Dev.Y[0] < 192):
-                    print("MINUS button\r\n")
-                    digit = (digit - 1) % 10
-                    draw_pwd_digit(image, digit)
-                    epd.displayPartial(epd.getbuffer(image))
+                    digit = minus_button_pressed(epd,image,entered_digits,digit)
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 202 and GT_Dev.Y[0] < 240):
-                    print("ERASE button\r\n")
-                    entered_digits = []  # ✅ Clear password digits
-
-                    # Reset password field
-                    image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-                    pwd = Image.new("1", (150, 50), 1)
-                    pwd_draw = ImageDraw.Draw(pwd)
-                    pwd_draw.text((10, 10), "Password: ", font=font15, fill=0)
-                    pwd_rotated = pwd.rotate(90, expand=True)
-                    image.paste(pwd_rotated, (10, 100))
-                    draw_pwd_digit(image, digit)
-                    epd.displayPartial(epd.getbuffer(image))
+                    entered_digits = erase_button_pressed(epd,image,entered_digits,digit)
                 elif(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     print("DECRYT button\r\n")
                     print("Mounting ecryptfs partition…")
-                    waitingscreen = Image.new("1", (122,250), 1)
-                    waitingscreen_draw = ImageDraw.Draw(waitingscreen)
-                    waitingscreen_draw.text((0,(122-15)/2), "Unlocking", font=font12, fill=0)
-                    rotated = waitingscreen.rotate(90, expand=True)
-                    waitingscreen.paste(rotated, (0,10))
+                    refresh_waiting_screen(epd,image,"Unlocking",None,True)
 
-                    xtz = Image.open(os.path.join(picdir, 'hourglass.bmp'))
-                    width, height = xtz.size
-                    new_height = round(height//1.3)
-                    xtz = xtz.resize((round(width//1.3), new_height))
-                    xtz = xtz.rotate(90, expand=True)
-                    waitingscreen.paste(xtz,((122-new_height)//2,160))
-
-                    epd.displayPartBaseImage(epd.getbuffer(waitingscreen))
                     # try to umount by default
                     try:
                         subprocess.run([f"""sudo umount {signer_data_dir}"""], shell=True, check=True)
@@ -393,26 +347,15 @@ try:
                     try:
                         subprocess.run(mount_command, shell=True, check=True)
                         print("Mounted successfully!\r\n")
-
                         if is_json_file(f"""{signer_data_dir}public_key_hashs"""):
                             # Load the file
                             with open(f"""{signer_data_dir}public_key_hashs""", 'r') as f:
                                 data = json.load(f)
-
                             # Extract the "value" fields into a list
                             keys = [entry['value'] for entry in data if 'value' in entry]
                             Page="show_key"
-
                             entered_digits.clear()
-                            show = Image.open(os.path.join(picdir, 'show_addr.bmp'))
-                            addr_image = Image.new("1", (250,40), 1)
-                            addr_draw = ImageDraw.Draw(addr_image)
-                            # draw.text(x,y)
-                            addr_draw.text((0,20), keys[0], font=font12, fill=0)
-                            addr_draw.text((0,0), keys[1], font=font12, fill=0)
-                            addr_rotated = addr_image.rotate(90, expand=True)
-                            show.paste(addr_rotated,(30,0))
-                            epd.displayPartBaseImage(epd.getbuffer(show))
+                            refresh_show_addr_screen(epd,image,keys)
                         else:
                             try:
                                 subprocess.run([f"""sudo umount {signer_data_dir}"""], shell=True, check=True)
@@ -420,15 +363,7 @@ try:
                                 print("failed to umount dir, but that's fine")
                             print("Passwords do not match.")
                             entered_digits.clear()
-                            image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-                            pwd = Image.new("1", (150, 50), 1)
-                            pwd_draw = ImageDraw.Draw(pwd)
-                            pwd_draw.text((10, 10), "Incorrect! Retry", font=font15, fill=0)
-                            pwd_rotated = pwd.rotate(90, expand=True)
-                            image.paste(pwd_rotated, (10, 100))
-                            draw_pwd_digit(image, digit)
-                            epd.displayPartBaseImage(epd.getbuffer(image))
-
+                            refresh_pwd_input(epd,image,entered_digits,digit,incorrect_pwd,True)
                     except:
                         try:
                             subprocess.run([f"""sudo umount {signer_data_dir}"""], shell=True, check=True)
@@ -436,19 +371,11 @@ try:
                             print("failed to umount dir, but that's fine")
                         print("Mount error.")
                         entered_digits.clear()
-                        image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-                        pwd = Image.new("1", (150, 50), 1)
-                        pwd_draw = ImageDraw.Draw(pwd)
-                        pwd_draw.text((10, 10), "Incorrect! Retry", font=font15, fill=0)
-                        pwd_rotated = pwd.rotate(90, expand=True)
-                        image.paste(pwd_rotated, (10, 100))
-                        draw_pwd_digit(image, digit)
-                        epd.displayPartBaseImage(epd.getbuffer(image))
+                        refresh_pwd_input(epd,image,entered_digits,digit,incorrect_pwd,True)
 
             if(Page == "show_key"):
                 if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 110):
                     print("VALIDATE button\r\n")
-
                     # Run octez-signer trough script
                     print("Running octez-signer")
                     process = subprocess.Popen(
@@ -457,86 +384,14 @@ try:
                         stderr=subprocess.DEVNULL,
                         preexec_fn=os.setsid
                     )
-
                     ReFlag = 1
                     Page = "unencrypted"
-                    lockscreen = Image.new("1", (122,250), 1)
-                    lockscreen_draw = ImageDraw.Draw(lockscreen)
-                    lockscreen_draw.text((0,(122-90)/2), "Tezos RPI BLS", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122-60)/2), "signer v.0", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122-30)/2), "Latest block", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122-0)/2), "  Level:", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122+30)/2), "Latest attestation", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122+60)/2), "  Level:", font=font12, fill=0)
-                    rotated = lockscreen.rotate(90, expand=True)
-                    lockscreen.paste(rotated, (0,10))
-
-                    xtz = Image.open(os.path.join(picdir, 'tezos-xtz-logo.bmp'))
-                    width, height = xtz.size
-                    new_height = round(height//1.3)
-                    xtz = xtz.resize((round(width//1.3), new_height))
-                    xtz = xtz.rotate(90, expand=True)
-                    lockscreen.paste(xtz,((122-new_height)//2,160))
-
-                    refresh = Image.open(os.path.join(picdir, 'refresh.bmp'))
-                    width, height = refresh.size
-                    new_height = round(height//3.5)
-                    refresh = refresh.resize((round(width//3.5), new_height))
-                    refresh = refresh.rotate(90, expand=True)
-                    lockscreen.paste(refresh,((122-new_height-40)//2,5))
-
-                    epd.displayPartBaseImage(epd.getbuffer(lockscreen))
-
-            # Unencrypted menu
+                    refresh_running_screen(epd,image,True)
             if(Page == "unencrypted"):
+                # Unencrypted menu
                 if(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     ReFlag = 1
-                    if is_json_file(f"""{signer_data_dir}attestation_high_watermarks"""):
-                        # Load the file
-                        with open(f"""{signer_data_dir}attestation_high_watermarks""", 'r') as f:
-                            data = json.load(f)
-                        for network_key, delegates in data.items():
-                            for delegate, info in delegates.items():
-                                attested_level = info.get('level')
-                                print(f"""Delegate: {delegate}, Level: {attested_level}""")
-                    else:
-                        attested_level = 0
-                    if is_json_file(f"""{signer_data_dir}block_high_watermarks"""):
-                        # Load the file
-                        with open(f"""{signer_data_dir}block_high_watermarks""", 'r') as f:
-                            data = json.load(f)
-                        for network_key, delegates in data.items():
-                            for delegate, info in delegates.items():
-                                baked_level = info.get('level')
-                                print(f"""Delegate: {delegate}, Level: {baked_level}""")
-                    else:
-                        baked_level = 0
-
-                    lockscreen = Image.new("1", (122,250), 1)
-                    lockscreen_draw = ImageDraw.Draw(lockscreen)
-                    lockscreen_draw.text((0,(122-90)/2), "Tezos RPI BLS", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122-60)/2), "signer v.0", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122-30)/2), "Latest block", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122-0)/2), f"  Level: {baked_level}", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122+30)/2), "Latest attestation", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122+60)/2), f"  Level: {attested_level}", font=font12, fill=0)
-                    rotated = lockscreen.rotate(90, expand=True)
-                    lockscreen.paste(rotated, (0,10))
-
-                    xtz = Image.open(os.path.join(picdir, 'tezos-xtz-logo.bmp'))
-                    width, height = xtz.size
-                    new_height = round(height//1.3)
-                    xtz = xtz.resize((round(width//1.3), new_height))
-                    xtz = xtz.rotate(90, expand=True)
-                    lockscreen.paste(xtz,((122-new_height)//2,160))
-
-                    refresh = Image.open(os.path.join(picdir, 'refresh.bmp'))
-                    width, height = refresh.size
-                    new_height = round(height//3.5)
-                    refresh = refresh.resize((round(width//3.5), new_height))
-                    refresh = refresh.rotate(90, expand=True)
-                    lockscreen.paste(refresh,((122-new_height-40)//2,5))
-                    epd.displayPartial(epd.getbuffer(lockscreen))
+                    refresh_running_screen(epd,image)
 
 except IOError as e:
     logging.info(e)

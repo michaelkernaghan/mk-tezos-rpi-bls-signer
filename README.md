@@ -88,7 +88,7 @@ To finalize the RPI setup you need to:
 
 Once the RPI is setup either from scratch or from the pre-built image and plugged, after few minutes you should see
 
-<img src="docs/pics/Create_password.jpg" alt="Password creation screen" width="400"/>
+<img src="docs/pics/create_password.jpg" alt="Password creation screen" width="400"/>
 
 1. From that point you can use the `-` and `+` button to select the digit you want to input
 2. Touch the check button to input this digit, a `*` should appear right to the password field.
@@ -96,21 +96,51 @@ Once the RPI is setup either from scratch or from the pre-built image and plugge
 <img src="docs/pics/digit_input.jpg" alt="Digit input" width="400"/>
 
 3. Touch the cross button on the left if you want to clear all digits.
-4. Once you have entered the digits you wanted select `ok`
+
+<img src="docs/pics/validate_password.jpg" alt="Validate password" width="400"/>
+
+4. Once you have entered at least four digits you can select `ok`
 
 <img src="docs/pics/confirm_password.jpg" alt="Confirm password screen" width="400"/>
 
 5. Reenter your password and select again `ok`
-6. BLS tz4 are being created and stored encrypted on the SD card.
 
-<img src="docs/pics/run_signer.jpg" alt="Run signer screen" width="400"/>
+<img src="docs/pics/creating_folder.jpg" alt="Creating encrypted folder" width="400"/>
 
-7. After some time, the two created tz4 are showed.
-8. Select `run signer`
+6. An encrypted folder to securly store the keys is created
 
-<img src="docs/pics/running.jpg" alt="Running screen" width="400"/>
+<img src="docs/pics/generating_first_key.jpg" alt="Generating first key" width="400"/>
+<img src="docs/pics/generating_second_key.jpg" alt="Generating second key" width="400"/>
+
+7. BLS tz4 are being created and stored encrypted on the SD card.
+
+<img src="docs/pics/show_keys.jpg" alt="Run signer screen" width="400"/>
+
+8. The generated key public key hash is output, Select `run signer`
+
+<img src="docs/pics/running_screen.jpg" alt="Running screen" width="400"/>
 
 9. The Tezos RPI BLS signer is now running and ready to sign
+
+<img src="docs/pics/running_with_hwm.jpg" alt="Running screen with highwatermark values" width="400"/>
+
+10. You can click on the refresh button to refresh the latest block and attestation signed values
+
+#### Next start
+
+One the next start of the Tezos RPI BLS signer, the password you have setup at the first start will be asked
+
+<img src="docs/pics/input_password.jpg" alt="Input password" width="400"/>
+
+1. Input your password to unlock the key folder
+
+<img src="docs/pics/unlocking.jpg" alt="Unlocking encrypted folder" width="400"/>
+
+2. The key folder is being decrypted
+
+<img src="docs/pics/running_with_hwm.jpg" alt="Running screen with highwatermark values" width="400"/>
+
+3. The Tezos RPI BLS signer is now running and ready to sign
 
 ### Host
 

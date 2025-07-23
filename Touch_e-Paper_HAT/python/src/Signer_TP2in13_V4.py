@@ -194,6 +194,68 @@ try:
         else:
             epd.displayPartial(epd.getbuffer(waitingscreen))
 
+    def refresh_running_screen(epd,image,full_refresh=False):
+        if is_json_file(f"""{signer_data_dir}attestation_high_watermarks"""):
+            # Load the file
+            with open(f"""{signer_data_dir}attestation_high_watermarks""", 'r') as f:
+                data = json.load(f)
+            for network_key, delegates in data.items():
+                for delegate, info in delegates.items():
+                    attested_level = info.get('level')
+                    print(f"""Delegate: {delegate}, Level: {attested_level}""")
+        else:
+            attested_level = 0
+        if is_json_file(f"""{signer_data_dir}block_high_watermarks"""):
+            # Load the file
+            with open(f"""{signer_data_dir}block_high_watermarks""", 'r') as f:
+                data = json.load(f)
+            for network_key, delegates in data.items():
+                for delegate, info in delegates.items():
+                    baked_level = info.get('level')
+                    print(f"""Delegate: {delegate}, Level: {baked_level}""")
+        else:
+            baked_level = 0
+
+        runningscreen = Image.new("1", (122,250), 1)
+        runningscreen_draw = ImageDraw.Draw(runningscreen)
+        runningscreen_draw.text((0,(122-90)/2), "Tezos RPI BLS", font=font12, fill=0)
+        runningscreen_draw.text((0,(122-60)/2), "signer v.0", font=font12, fill=0)
+        runningscreen_draw.text((0,(122-30)/2), "Latest block", font=font12, fill=0)
+        runningscreen_draw.text((0,(122-0)/2), f"  Level: {baked_level}", font=font12, fill=0)
+        runningscreen_draw.text((0,(122+30)/2), "Latest attestation", font=font12, fill=0)
+        runningscreen_draw.text((0,(122+60)/2), f"  Level: {attested_level}", font=font12, fill=0)
+        rotated = runningscreen.rotate(90, expand=True)
+        runningscreen.paste(rotated, (0,10))
+
+        xtz = Image.open(os.path.join(picdir, 'tezos-xtz-logo.bmp'))
+        width, height = xtz.size
+        new_height = round(height//1.3)
+        xtz = xtz.resize((round(width//1.3), new_height))
+        xtz = xtz.rotate(90, expand=True)
+        runningscreen.paste(xtz,((122-new_height)//2,160))
+
+        refresh = Image.open(os.path.join(picdir, 'refresh.bmp'))
+        width, height = refresh.size
+        new_height = round(height//3.5)
+        refresh = refresh.resize((round(width//3.5), new_height))
+        refresh = refresh.rotate(90, expand=True)
+        runningscreen.paste(refresh,((122-new_height-40)//2,5))
+        if full_refresh:
+            epd.displayPartBaseImage(epd.getbuffer(runningscreen))
+        else:
+            epd.displayPartial(epd.getbuffer(runningscreen))
+
+    def refresh_show_addr_screen(epd,image,keys):
+        show = Image.open(os.path.join(picdir, 'show_addr.bmp'))
+        addr_image = Image.new("1", (250,40), 1)
+        addr_draw = ImageDraw.Draw(addr_image)
+        # draw.text(x,y)
+        addr_draw.text((0,20), keys[0], font=font12, fill=0)
+        addr_draw.text((0,0), keys[1], font=font12, fill=0)
+        addr_rotated = addr_image.rotate(90, expand=True)
+        show.paste(addr_rotated,(30,0))
+        epd.displayPartBaseImage(epd.getbuffer(show))
+
     while(1):
         # Sleeping seems to be a bad idea for the touch screen input, it seems to double some touches
         # time.sleep(0.5)
@@ -253,23 +315,12 @@ try:
                                 keys = [entry['value'] for entry in data if 'value' in entry]
                                 entered_digits.clear()
                                 Page = "show_key"
-
-                                show = Image.open(os.path.join(picdir, 'show_addr.bmp'))
-                                addr_image = Image.new("1", (250,40), 1)
-                                addr_draw = ImageDraw.Draw(addr_image)
-                                # draw.text(x,y)
-                                addr_draw.text((0,20), keys[0], font=font12, fill=0)
-                                addr_draw.text((0,0), keys[1], font=font12, fill=0)
-                                addr_rotated = addr_image.rotate(90, expand=True)
-                                show.paste(addr_rotated,(30,0))
-                                epd.displayPartBaseImage(epd.getbuffer(show))
-
+                                refresh_show_addr_screen(epd,image,keys)
                             except subprocess.CalledProcessError as e:
                                 print(f"Encryption error: {e}\r\n")
                                 # Optionally reset to stage 0
                                 password_stage = 0
                                 entered_digits.clear()
-
                         else:
                             print("Passwords do not match.")
                             entered_digits.clear()
@@ -302,26 +353,15 @@ try:
                     try:
                         subprocess.run(mount_command, shell=True, check=True)
                         print("Mounted successfully!\r\n")
-
                         if is_json_file(f"""{signer_data_dir}public_key_hashs"""):
                             # Load the file
                             with open(f"""{signer_data_dir}public_key_hashs""", 'r') as f:
                                 data = json.load(f)
-
                             # Extract the "value" fields into a list
                             keys = [entry['value'] for entry in data if 'value' in entry]
                             Page="show_key"
-
                             entered_digits.clear()
-                            show = Image.open(os.path.join(picdir, 'show_addr.bmp'))
-                            addr_image = Image.new("1", (250,40), 1)
-                            addr_draw = ImageDraw.Draw(addr_image)
-                            # draw.text(x,y)
-                            addr_draw.text((0,20), keys[0], font=font12, fill=0)
-                            addr_draw.text((0,0), keys[1], font=font12, fill=0)
-                            addr_rotated = addr_image.rotate(90, expand=True)
-                            show.paste(addr_rotated,(30,0))
-                            epd.displayPartBaseImage(epd.getbuffer(show))
+                            refresh_show_addr_screen(epd,image,keys)
                         else:
                             try:
                                 subprocess.run([f"""sudo umount {signer_data_dir}"""], shell=True, check=True)
@@ -342,7 +382,6 @@ try:
             if(Page == "show_key"):
                 if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 110):
                     print("VALIDATE button\r\n")
-
                     # Run octez-signer trough script
                     print("Running octez-signer")
                     process = subprocess.Popen(
@@ -351,86 +390,14 @@ try:
                         stderr=subprocess.DEVNULL,
                         preexec_fn=os.setsid
                     )
-
                     ReFlag = 1
                     Page = "unencrypted"
-                    lockscreen = Image.new("1", (122,250), 1)
-                    lockscreen_draw = ImageDraw.Draw(lockscreen)
-                    lockscreen_draw.text((0,(122-90)/2), "Tezos RPI BLS", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122-60)/2), "signer v.0", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122-30)/2), "Latest block", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122-0)/2), "  Level:", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122+30)/2), "Latest attestation", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122+60)/2), "  Level:", font=font12, fill=0)
-                    rotated = lockscreen.rotate(90, expand=True)
-                    lockscreen.paste(rotated, (0,10))
-
-                    xtz = Image.open(os.path.join(picdir, 'tezos-xtz-logo.bmp'))
-                    width, height = xtz.size
-                    new_height = round(height//1.3)
-                    xtz = xtz.resize((round(width//1.3), new_height))
-                    xtz = xtz.rotate(90, expand=True)
-                    lockscreen.paste(xtz,((122-new_height)//2,160))
-
-                    refresh = Image.open(os.path.join(picdir, 'refresh.bmp'))
-                    width, height = refresh.size
-                    new_height = round(height//3.5)
-                    refresh = refresh.resize((round(width//3.5), new_height))
-                    refresh = refresh.rotate(90, expand=True)
-                    lockscreen.paste(refresh,((122-new_height-40)//2,5))
-
-                    epd.displayPartBaseImage(epd.getbuffer(lockscreen))
-
-            # Unencrypted menu
+                    refresh_running_screen(epd,image,True)
             if(Page == "unencrypted"):
+                # Unencrypted menu
                 if(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     ReFlag = 1
-                    if is_json_file(f"""{signer_data_dir}attestation_high_watermarks"""):
-                        # Load the file
-                        with open(f"""{signer_data_dir}attestation_high_watermarks""", 'r') as f:
-                            data = json.load(f)
-                        for network_key, delegates in data.items():
-                            for delegate, info in delegates.items():
-                                attested_level = info.get('level')
-                                print(f"""Delegate: {delegate}, Level: {attested_level}""")
-                    else:
-                        attested_level = 0
-                    if is_json_file(f"""{signer_data_dir}block_high_watermarks"""):
-                        # Load the file
-                        with open(f"""{signer_data_dir}block_high_watermarks""", 'r') as f:
-                            data = json.load(f)
-                        for network_key, delegates in data.items():
-                            for delegate, info in delegates.items():
-                                baked_level = info.get('level')
-                                print(f"""Delegate: {delegate}, Level: {baked_level}""")
-                    else:
-                        baked_level = 0
-
-                    lockscreen = Image.new("1", (122,250), 1)
-                    lockscreen_draw = ImageDraw.Draw(lockscreen)
-                    lockscreen_draw.text((0,(122-90)/2), "Tezos RPI BLS", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122-60)/2), "signer v.0", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122-30)/2), "Latest block", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122-0)/2), f"  Level: {baked_level}", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122+30)/2), "Latest attestation", font=font12, fill=0)
-                    lockscreen_draw.text((0,(122+60)/2), f"  Level: {attested_level}", font=font12, fill=0)
-                    rotated = lockscreen.rotate(90, expand=True)
-                    lockscreen.paste(rotated, (0,10))
-
-                    xtz = Image.open(os.path.join(picdir, 'tezos-xtz-logo.bmp'))
-                    width, height = xtz.size
-                    new_height = round(height//1.3)
-                    xtz = xtz.resize((round(width//1.3), new_height))
-                    xtz = xtz.rotate(90, expand=True)
-                    lockscreen.paste(xtz,((122-new_height)//2,160))
-
-                    refresh = Image.open(os.path.join(picdir, 'refresh.bmp'))
-                    width, height = refresh.size
-                    new_height = round(height//3.5)
-                    refresh = refresh.resize((round(width//3.5), new_height))
-                    refresh = refresh.rotate(90, expand=True)
-                    lockscreen.paste(refresh,((122-new_height-40)//2,5))
-                    epd.displayPartial(epd.getbuffer(lockscreen))
+                    refresh_running_screen(epd,image)
 
 except IOError as e:
     logging.info(e)

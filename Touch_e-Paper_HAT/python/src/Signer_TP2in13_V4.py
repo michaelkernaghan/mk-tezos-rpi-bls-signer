@@ -172,6 +172,28 @@ try:
         refresh_pwd_input(epd,image,entered_digits,digit)
         return entered_digits
 
+    def refresh_waiting_screen(epd,image,msg_line1,msg_line2=None,full_refresh=False):
+        waitingscreen = Image.new("1", (122,250), 1)
+        waitingscreen_draw = ImageDraw.Draw(waitingscreen)
+        if msg_line2 is None:
+            waitingscreen_draw.text((0,(122-15)/2), msg_line1, font=font12, fill=0)
+        else:
+            waitingscreen_draw.text((0,(122-30)/2), msg_line1, font=font12, fill=0)
+            waitingscreen_draw.text((0,(122)/2), msg_line2, font=font12, fill=0)
+        rotated = waitingscreen.rotate(90, expand=True)
+        waitingscreen.paste(rotated, (0,10))
+
+        xtz = Image.open(os.path.join(picdir, 'hourglass.bmp'))
+        width, height = xtz.size
+        new_height = round(height//1.3)
+        xtz = xtz.resize((round(width//1.3), new_height))
+        xtz = xtz.rotate(90, expand=True)
+        waitingscreen.paste(xtz,((122-new_height)//2,160))
+        if full_refresh:
+            epd.displayPartBaseImage(epd.getbuffer(waitingscreen))
+        else:
+            epd.displayPartial(epd.getbuffer(waitingscreen))
+
     while(1):
         # Sleeping seems to be a bad idea for the touch screen input, it seems to double some touches
         # time.sleep(0.5)
@@ -204,23 +226,7 @@ try:
                     elif password_stage == 1:
                         if entered_digits == first_password:
                             print("Passwords match, encrypting folder...\r\n")
-
-                            waitingscreen = Image.new("1", (122,250), 1)
-                            waitingscreen_draw = ImageDraw.Draw(waitingscreen)
-                            waitingscreen_draw.text((0,(122-30)/2), "Creating encrypted", font=font12, fill=0)
-                            waitingscreen_draw.text((0,(122)/2), "folder", font=font12, fill=0)
-                            rotated = waitingscreen.rotate(90, expand=True)
-                            waitingscreen.paste(rotated, (0,10))
-
-                            xtz = Image.open(os.path.join(picdir, 'hourglass.bmp'))
-                            width, height = xtz.size
-                            new_height = round(height//1.3)
-                            xtz = xtz.resize((round(width//1.3), new_height))
-                            xtz = xtz.rotate(90, expand=True)
-                            waitingscreen.paste(xtz,((122-new_height)//2,160))
-
-                            epd.displayPartBaseImage(epd.getbuffer(waitingscreen))
-
+                            refresh_waiting_screen(epd,image,"Creating encrypted","folder",True)
                             os.makedirs(signer_data_dir, exist_ok=True)
 
                             # Encrypt the dir using the entered password
@@ -229,41 +235,12 @@ try:
                             try:
                                 subprocess.run(encrypt_cmd, shell=True, check=True)
                                 print("Encryption successful.\r\n")
-
-                                waitingscreen = Image.new("1", (122,250), 1)
-                                waitingscreen_draw = ImageDraw.Draw(waitingscreen)
-                                waitingscreen_draw.text((0,(122-15)/2), "Generating first key", font=font12, fill=0)
-                                rotated = waitingscreen.rotate(90, expand=True)
-                                waitingscreen.paste(rotated, (0,10))
-
-                                xtz = Image.open(os.path.join(picdir, 'hourglass.bmp'))
-                                width, height = xtz.size
-                                new_height = round(height//1.3)
-                                xtz = xtz.resize((round(width//1.3), new_height))
-                                xtz = xtz.rotate(90, expand=True)
-                                waitingscreen.paste(xtz,((122-new_height)//2,160))
-
-                                epd.displayPartial(epd.getbuffer(waitingscreen))
-
+                                refresh_waiting_screen(epd,image,"Generating first key")
                                 gen_key1_cmd = f"""/home/pi/arm64-octez-signer -d {signer_data_dir} gen keys key1 -s bls"""
                                 subprocess.run(gen_key1_cmd, shell=True, check=True)
                                 print("Key generated.\r\n")
 
-                                waitingscreen = Image.new("1", (122,250), 1)
-                                waitingscreen_draw = ImageDraw.Draw(waitingscreen)
-                                waitingscreen_draw.text((0,(122-15)/2), "Generating second key", font=font12, fill=0)
-                                rotated = waitingscreen.rotate(90, expand=True)
-                                waitingscreen.paste(rotated, (0,10))
-
-                                xtz = Image.open(os.path.join(picdir, 'hourglass.bmp'))
-                                width, height = xtz.size
-                                new_height = round(height//1.3)
-                                xtz = xtz.resize((round(width//1.3), new_height))
-                                xtz = xtz.rotate(90, expand=True)
-                                waitingscreen.paste(xtz,((122-new_height)//2,160))
-
-                                epd.displayPartial(epd.getbuffer(waitingscreen))
-
+                                refresh_waiting_screen(epd,image,"Generating second key")
                                 gen_key2_cmd = f"""/home/pi/arm64-octez-signer -d {signer_data_dir} gen keys key2 -s bls"""
                                 subprocess.run(gen_key2_cmd, shell=True, check=True)
                                 print("Key generated.\r\n")
@@ -311,20 +288,8 @@ try:
                 elif(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     print("DECRYT button\r\n")
                     print("Mounting ecryptfs partition…")
-                    waitingscreen = Image.new("1", (122,250), 1)
-                    waitingscreen_draw = ImageDraw.Draw(waitingscreen)
-                    waitingscreen_draw.text((0,(122-15)/2), "Unlocking", font=font12, fill=0)
-                    rotated = waitingscreen.rotate(90, expand=True)
-                    waitingscreen.paste(rotated, (0,10))
+                    refresh_waiting_screen(epd,image,"Unlocking",None,True)
 
-                    xtz = Image.open(os.path.join(picdir, 'hourglass.bmp'))
-                    width, height = xtz.size
-                    new_height = round(height//1.3)
-                    xtz = xtz.resize((round(width//1.3), new_height))
-                    xtz = xtz.rotate(90, expand=True)
-                    waitingscreen.paste(xtz,((122-new_height)//2,160))
-
-                    epd.displayPartBaseImage(epd.getbuffer(waitingscreen))
                     # try to umount by default
                     try:
                         subprocess.run([f"""sudo umount {signer_data_dir}"""], shell=True, check=True)

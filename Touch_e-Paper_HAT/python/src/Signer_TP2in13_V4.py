@@ -122,19 +122,43 @@ try:
 
     epd.init(epd.PART_UPDATE)
 
-    def plus_button_pressed(epd,digit):
+    def refresh_pwd_input(epd,image,entered_digits,digit):
+        entered_digits_len = len(entered_digits)
+        if entered_digits_len >= 4:
+            print("show ok button\r\n")
+            image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
+        pwd = Image.new("1", (150, 50), 1)
+        pwd_draw = ImageDraw.Draw(pwd)
+        masked_pwd = '*' * len(entered_digits)
+        pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
+        pwd_rotated = pwd.rotate(90, expand=True)
+        draw_pwd_digit(image, digit)
+        image.paste(pwd_rotated, (10, 100))
+        epd.displayPartial(epd.getbuffer(image))
+
+    def validate_button_pressed(epd,image,entered_digits,digit):
+        print("VALIDATE button\r\n")
+        entered_digits.append(digit)
+        refresh_pwd_input(epd,image,entered_digits,digit)
+        return entered_digits
+
+    def plus_button_pressed(epd,image,entered_digits,digit):
         print("PLUS button\r\n")
         digit = (digit + 1) % 10
-        draw_pwd_digit(image, digit)
-        epd.displayPartial(epd.getbuffer(image))
+        refresh_pwd_input(epd,image,entered_digits,digit)
         return digit
 
-    def minus_button_pressed(epd,digit):
+    def minus_button_pressed(epd,image,entered_digits,digit):
         print("MINUS button\r\n")
         digit = (digit - 1) % 10
-        draw_pwd_digit(image, digit)
-        epd.displayPartial(epd.getbuffer(image))
+        refresh_pwd_input(epd,image,entered_digits,digit)
         return digit
+
+    def erase_button_pressed(epd,image,entered_digits,digit):
+        print("ERASE button\r\n")
+        entered_digits = []  # ✅ Clear password digits
+        refresh_pwd_input(epd,image,entered_digits,digit)
+        return entered_digits
 
     while(1):
         # Sleeping seems to be a bad idea for the touch screen input, it seems to double some touches
@@ -149,49 +173,15 @@ try:
             GT_Dev.TouchpointFlag = 0
 
             if Page == "init":
-                 #main menu
-                if (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
-                    print("VALIDATE button\r\n")
-                    entered_digits.append(digit)
-                    entered_digits_len = len(entered_digits)
-                    if entered_digits_len == 4:
-                        print("VALIDATE button, show ok button\r\n")
-                        image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
-                        pwd = Image.new("1", (150, 50), 1)
-                        pwd_draw = ImageDraw.Draw(pwd)
-                        masked_pwd = '*' * len(entered_digits)
-                        pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
-                        pwd_rotated = pwd.rotate(90, expand=True)
-                        draw_pwd_digit(image, digit)
-                        image.paste(pwd_rotated, (10, 100))
-                        epd.displayPartial(epd.getbuffer(image))
-                    else:
-                        print("VALIDATE button\r\n")
-                        # Update password field with new number of "*"
-                        pwd = Image.new("1", (150, 50), 1)
-                        pwd_draw = ImageDraw.Draw(pwd)
-                        masked_pwd = '*' * len(entered_digits)
-                        pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
-                        pwd_rotated = pwd.rotate(90, expand=True)
-                        image.paste(pwd_rotated, (10, 100))  # Same location as original
-                        epd.displayPartial(epd.getbuffer(image))
+                #main menu
+                if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
+                    entered_digits = validate_button_pressed(epd,image,entered_digits,digit)
                 elif (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 58 and GT_Dev.Y[0] < 96):
-                    digit = plus_button_pressed(epd,digit)
+                    digit = plus_button_pressed(epd,image,entered_digits,digit)
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 154 and GT_Dev.Y[0] < 192):
-                    digit = minus_button_pressed(epd,digit)
+                    digit = minus_button_pressed(epd,image,entered_digits,digit)
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 202 and GT_Dev.Y[0] < 240):
-                    print("ERASE button\r\n")
-                    entered_digits = []  # ✅ Clear password digits
-
-                    # Reset password field
-                    image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-                    pwd = Image.new("1", (150, 50), 1)
-                    pwd_draw = ImageDraw.Draw(pwd)
-                    pwd_draw.text((10, 10), "Password: ", font=font15, fill=0)
-                    pwd_rotated = pwd.rotate(90, expand=True)
-                    image.paste(pwd_rotated, (10, 100))
-                    draw_pwd_digit(image, digit)
-                    epd.displayPartial(epd.getbuffer(image))
+                    entered_digits = erase_button_pressed(epd,image,entered_digits,digit)
                 elif(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     print("CREATE PASSWORD button\r\n")
 
@@ -321,47 +311,13 @@ try:
             elif(Page == "menu"):
                 #main menu
                 if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
-                    print("VALIDATE button\r\n")
-                    entered_digits.append(digit)
-                    entered_digits_len = len(entered_digits)
-                    if entered_digits_len == 4:
-                        print("VALIDATE button, show ok button\r\n")
-                        image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
-                        pwd = Image.new("1", (150, 50), 1)
-                        pwd_draw = ImageDraw.Draw(pwd)
-                        masked_pwd = '*' * len(entered_digits)
-                        pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
-                        pwd_rotated = pwd.rotate(90, expand=True)
-                        draw_pwd_digit(image, digit)
-                        image.paste(pwd_rotated, (10, 100))
-                        epd.displayPartial(epd.getbuffer(image))
-                    else:
-                        print("VALIDATE button\r\n")
-                        # Update password field with new number of "*"
-                        pwd = Image.new("1", (150, 50), 1)
-                        pwd_draw = ImageDraw.Draw(pwd)
-                        masked_pwd = '*' * len(entered_digits)
-                        pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
-                        pwd_rotated = pwd.rotate(90, expand=True)
-                        image.paste(pwd_rotated, (10, 100))  # Same location as original
-                        epd.displayPartial(epd.getbuffer(image))
+                    entered_digits = validate_button_pressed(epd,image,entered_digits,digit)
                 elif (GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 58 and GT_Dev.Y[0] < 96):
-                    digit = plus_button_pressed(epd,digit)
+                    digit = plus_button_pressed(epd,image,entered_digits,digit)
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 154 and GT_Dev.Y[0] < 192):
-                    digit = minus_button_pressed(epd,digit)
+                    digit = minus_button_pressed(epd,image,entered_digits,digit)
                 elif(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 202 and GT_Dev.Y[0] < 240):
-                    print("ERASE button\r\n")
-                    entered_digits = []  # ✅ Clear password digits
-
-                    # Reset password field
-                    image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-                    pwd = Image.new("1", (150, 50), 1)
-                    pwd_draw = ImageDraw.Draw(pwd)
-                    pwd_draw.text((10, 10), "Password: ", font=font15, fill=0)
-                    pwd_rotated = pwd.rotate(90, expand=True)
-                    image.paste(pwd_rotated, (10, 100))
-                    draw_pwd_digit(image, digit)
-                    epd.displayPartial(epd.getbuffer(image))
+                    entered_digits = erase_button_pressed(epd,image,entered_digits,digit)
                 elif(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     print("DECRYT button\r\n")
                     print("Mounting ecryptfs partition…")

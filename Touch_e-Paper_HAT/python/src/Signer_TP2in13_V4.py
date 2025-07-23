@@ -81,6 +81,12 @@ try:
     font15 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 15)
     font12 = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 12)
 
+    create_pwd = "Create Password"
+    confirm_pwd = "Confirm Password"
+    input_pwd = "Password:"
+    incorrect_pwd = "Incorrect! Retry"
+    mismatch_pwd = "Mismatch! Start over"
+
     # Check if encrypted dir exists
     enc_dir = Path(signer_data_dir)
     if not enc_dir.exists():
@@ -95,14 +101,14 @@ try:
         # Create layout to display the password
         pwd = Image.new("1", (150, 50), 1)
         pwd_draw = ImageDraw.Draw(pwd)
-        pwd_draw.text((10, 10), "Password:", font=font15, fill=0)
+        pwd_draw.text((10, 10), input_pwd, font=font15, fill=0)
         pwd_rotated = pwd.rotate(90, expand=True)
         image.paste(pwd_rotated, (10, 100))
     elif Page == "init":
         image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
         pwd = Image.new("1", (150, 50), 1)
         pwd_draw = ImageDraw.Draw(pwd)
-        pwd_draw.text((10, 10), "Create Password", font=font15, fill=0)
+        pwd_draw.text((10, 10), create_pwd, font=font15, fill=0)
         pwd_rotated = pwd.rotate(90, expand=True)
         image.paste(pwd_rotated, (10, 100))
     epd.displayPartBaseImage(epd.getbuffer(image))
@@ -122,19 +128,25 @@ try:
 
     epd.init(epd.PART_UPDATE)
 
-    def refresh_pwd_input(epd,image,entered_digits,digit):
+    def refresh_pwd_input(epd,image,entered_digits,digit,msg_pwd=None,full_refresh=False):
         entered_digits_len = len(entered_digits)
         if entered_digits_len >= 4:
             print("show ok button\r\n")
             image = Image.open(os.path.join(picdir, 'pwd_input_validate.bmp'))
         pwd = Image.new("1", (150, 50), 1)
         pwd_draw = ImageDraw.Draw(pwd)
-        masked_pwd = '*' * len(entered_digits)
-        pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
+        if msg_pwd is None:
+            masked_pwd = '*' * len(entered_digits)
+            pwd_draw.text((10, 10), f"Password: {masked_pwd}", font=font15, fill=0)
+        else:
+            pwd_draw.text((10, 10), msg_pwd, font=font15, fill=0)
         pwd_rotated = pwd.rotate(90, expand=True)
         draw_pwd_digit(image, digit)
         image.paste(pwd_rotated, (10, 100))
-        epd.displayPartial(epd.getbuffer(image))
+        if full_refresh:
+            epd.displayPartBaseImage(epd.getbuffer(image))
+        else:
+            epd.displayPartial(epd.getbuffer(image))
 
     def validate_button_pressed(epd,image,entered_digits,digit):
         print("VALIDATE button\r\n")
@@ -184,24 +196,11 @@ try:
                     entered_digits = erase_button_pressed(epd,image,entered_digits,digit)
                 elif(GT_Dev.X[0] > 26 and GT_Dev.X[0] < 64 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
                     print("CREATE PASSWORD button\r\n")
-
                     if password_stage == 0:
                         first_password = list(entered_digits)
                         entered_digits.clear()
                         password_stage = 1
-
-                        image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-                        pwd = Image.new("1", (150, 50), 1)
-                        pwd_draw = ImageDraw.Draw(pwd)
-                        pwd_draw.text((10, 10), "Confirm Password", font=font15, fill=0)
-                        pwd_rotated = pwd.rotate(90, expand=True)
-                        image.paste(pwd_rotated, (10, 100))
-                        draw_pwd_digit(image, digit)
-                        epd.displayPartBaseImage(epd.getbuffer(image))
-
-                        entered_digits.clear()
-                        password_stage = 1
-
+                        refresh_pwd_input(epd,image,entered_digits,digit,confirm_pwd)
                     elif password_stage == 1:
                         if entered_digits == first_password:
                             print("Passwords match, encrypting folder...\r\n")
@@ -298,16 +297,7 @@ try:
                             print("Passwords do not match.")
                             entered_digits.clear()
                             password_stage = 0
-
-                            image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-                            pwd = Image.new("1", (150, 50), 1)
-                            pwd_draw = ImageDraw.Draw(pwd)
-                            pwd_draw.text((10, 10), "Mismatch! Start over", font=font15, fill=0)
-                            pwd_rotated = pwd.rotate(90, expand=True)
-                            image.paste(pwd_rotated, (10, 100))
-                            draw_pwd_digit(image, digit)
-                            epd.displayPartBaseImage(epd.getbuffer(image))
-
+                            refresh_pwd_input(epd,image,entered_digits,digit,mismatch_pwd)
             elif(Page == "menu"):
                 #main menu
                 if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 48):
@@ -374,15 +364,7 @@ try:
                                 print("failed to umount dir, but that's fine")
                             print("Passwords do not match.")
                             entered_digits.clear()
-                            image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-                            pwd = Image.new("1", (150, 50), 1)
-                            pwd_draw = ImageDraw.Draw(pwd)
-                            pwd_draw.text((10, 10), "Incorrect! Retry", font=font15, fill=0)
-                            pwd_rotated = pwd.rotate(90, expand=True)
-                            image.paste(pwd_rotated, (10, 100))
-                            draw_pwd_digit(image, digit)
-                            epd.displayPartBaseImage(epd.getbuffer(image))
-
+                            refresh_pwd_input(epd,image,entered_digits,digit,incorrect_pwd,True)
                     except:
                         try:
                             subprocess.run([f"""sudo umount {signer_data_dir}"""], shell=True, check=True)
@@ -390,14 +372,7 @@ try:
                             print("failed to umount dir, but that's fine")
                         print("Mount error.")
                         entered_digits.clear()
-                        image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-                        pwd = Image.new("1", (150, 50), 1)
-                        pwd_draw = ImageDraw.Draw(pwd)
-                        pwd_draw.text((10, 10), "Incorrect! Retry", font=font15, fill=0)
-                        pwd_rotated = pwd.rotate(90, expand=True)
-                        image.paste(pwd_rotated, (10, 100))
-                        draw_pwd_digit(image, digit)
-                        epd.displayPartBaseImage(epd.getbuffer(image))
+                        refresh_pwd_input(epd,image,entered_digits,digit,incorrect_pwd,True)
 
             if(Page == "show_key"):
                 if(GT_Dev.X[0] > 74 and GT_Dev.X[0] < 112 and GT_Dev.Y[0] > 10 and GT_Dev.Y[0] < 110):

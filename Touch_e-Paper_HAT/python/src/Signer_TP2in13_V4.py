@@ -96,23 +96,17 @@ try:
     else:
         Page = "menu"
 
+    image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
+    # Create layout to display the password
+    pwd = Image.new("1", (150, 50), 1)
+    pwd_draw = ImageDraw.Draw(pwd)
     if Page == "menu":
-        image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-        # Create layout to display the password
-        pwd = Image.new("1", (150, 50), 1)
-        pwd_draw = ImageDraw.Draw(pwd)
         pwd_draw.text((10, 10), input_pwd, font=font15, fill=0)
-        pwd_rotated = pwd.rotate(90, expand=True)
-        image.paste(pwd_rotated, (10, 100))
-    elif Page == "init":
-        image = Image.open(os.path.join(picdir, 'pwd_input.bmp'))
-        pwd = Image.new("1", (150, 50), 1)
-        pwd_draw = ImageDraw.Draw(pwd)
+    else:
         pwd_draw.text((10, 10), create_pwd, font=font15, fill=0)
-        pwd_rotated = pwd.rotate(90, expand=True)
-        image.paste(pwd_rotated, (10, 100))
+    pwd_rotated = pwd.rotate(90, expand=True)
+    image.paste(pwd_rotated, (10, 100))
     epd.displayPartBaseImage(epd.getbuffer(image))
-
 
     # Default digit for the password input
     digit = 5

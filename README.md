@@ -4,6 +4,14 @@
 
 ---
 
+> [!CAUTION] Disclaimer – Experimental Prototype
+> This software is an experimental prototype provided by Nomadic Labs, as-is, under the MIT license.
+> It is not a production-ready or turnkey solution.
+> Use at your own risk.
+  See the full disclaimer in [DISCLAIMER.md](./docs/DISCLAIMER.md).
+
+---
+
 ## Table of Contents
 1. [Introduction](#introduction)
 2. [Installation](#installation)

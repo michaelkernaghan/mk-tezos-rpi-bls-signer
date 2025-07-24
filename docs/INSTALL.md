@@ -97,3 +97,18 @@ As soon as the setup is completed, you simply need to:
 - Run the device through USB port, connected to the host
 - Wait for the device to be ready
 - Follow the [first start instructions](../README.md#first-start) on the RPI screen to created your keys.
+
+## Mac support
+
+On mac there are no `udev` rules nor `ip` command. You should use `ifconfing` instead of `ip'`
+
+- When you do ip -a, you will not get the usblsigner0 name, as you did not run the udev script, so look for something like:
+```
+29: en23: <UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500 status UP
+    link/ether 16:22:33:44:55:66 brd ff:ff:ff:ff:ff:ff
+    inet6 fe80::18af:a3fe:a05a:82/64
+    inet 169.254.56.75/16 brd 169.254.255.255
+```
+- Then, ping the IP address to make sure it is working right (in this case 169.254.56.75)
+- Instead of running the add_udev_rules.sh, you need to manually run `sudo ifconfig en23 10.0.0.2 netmask 255.255.255.0 up`
+- Then, you can run `ssh pi@10.0.0.1` , and with the blsigner password, it should work

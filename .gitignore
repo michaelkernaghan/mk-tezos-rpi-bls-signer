@@ -1,0 +1,49 @@
+# Tezos client data and keys
+.tezos-client/
+.tezos-signer/
+*.key
+*.secret
+
+# Log files
+*.log
+logs/
+
+# Raspberry Pi image files
+*.img
+*.img.gz
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Octez client directory (may contain sensitive data)
+octez-client/

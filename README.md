@@ -17,9 +17,10 @@
 2. [Installation](#installation)
 3. [Usage](#usage)
 4. [Configuration](#configuration)
-5. [Frequently asked question](#frequently-asked-question)
-6. [Contributing](#contributing)
-7. [License](#license)
+5. [Real-world Setup Examples](#real-world-setup-examples)
+6. [Frequently asked question](#frequently-asked-question)
+7. [Contributing](#contributing)
+8. [License](#license)
 
 ---
 
@@ -193,6 +194,11 @@ To sign with the keys stored on the device, we first need to add their location 
   octez-client --wait none set companion key for <manager_key> to baker_companion_key
   ```
 6. The Tezos RPI BLS signer is ready to sign for `baker_consensus_key` and `baker_companion_key`.
+
+## Real-world Setup Examples
+
+For detailed real-world implementation examples and troubleshooting, see:
+- **[Seoul Testnet Setup](SEOUL_TESTNET_SETUP.md)** - Complete walkthrough of BLS hardware signing setup with specific testnet configuration, including troubleshooting common issues and verification steps.
 
 ## Configuration
 
